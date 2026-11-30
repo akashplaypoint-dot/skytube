@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import com.edureminder.skytube.core.designsystem.LocalBottomBarHeight
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,9 +186,24 @@ fun SettingsScreen(actions: SettingsActions) {
                 }
                 RowDivider()
                 NavRow(QtIcons.Share, "Share SkyTube", tint = Green) {
-                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(
-                        Intent.EXTRA_TEXT, "Download videos and music with SkyTube: https://play.google.com/store/apps/details?id=${context.packageName}",
-                    ), "Share SkyTube"))
+                    backupScope.launch {
+                        val result = runCatching {
+                            val apk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                val shareDir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+                                java.io.File(shareDir, "skytube.apk").also { target ->
+                                    java.io.File(context.applicationInfo.sourceDir).copyTo(target, overwrite = true)
+                                }
+                            }
+                            val apkUri = FileProvider.getUriForFile(context, context.packageName + ".files", apk)
+                            val send = Intent(Intent.ACTION_SEND).setType("application/vnd.android.package-archive")
+                                .putExtra(Intent.EXTRA_STREAM, apkUri)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            context.startActivity(Intent.createChooser(send, "Share SkyTube APK"))
+                        }
+                        if (result.isFailure) {
+                            android.widget.Toast.makeText(context, "Couldn't prepare the APK", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
                 RowDivider()
                 NavRow(QtIcons.Downloading, "Check for updates", updateSummary, tint = Teal) { updates.checkOrShow() }
