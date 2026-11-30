@@ -74,7 +74,7 @@ fun FloatingNavBar(
                         .clearAndSetSemantics {
                             contentDescription = tab.label
                             role = Role.Tab
-                            selected = isSelected
+                            this.selected = isSelected
                         },
                     contentAlignment = Alignment.Center,
                 ) {
