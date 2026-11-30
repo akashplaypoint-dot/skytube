@@ -302,23 +302,6 @@ private fun DiscoverTab(
                 DiscoverHeader("Recommended for you", QtIcons.TrendingUp, onSeeTrending)
                 TrendingCarousel(feed.items.take(12), loading = feed.items.isEmpty(), onOpen = actions.openItem, onDownload = onDownload)
             }
-            item(key = "features") {
-                DiscoverHeader("Do more with SkyTube", QtIcons.Bolt, null)
-                EqualHeightGrid(Modifier.padding(horizontal = 16.dp), columns = if (wideTiles) 3 else 2) {
-                    FeatureTile("Bulk download", "Hundreds of links or a .txt file", QtIcons.Checklist, Color(0xFFFF8A3D), Modifier, actions.openBulk)
-                    // Sharing from other apps, the in-app browser, the vault and WhatsApp statuses are phone features.
-                    if (isMobilePlatform) {
-                        FeatureTile("Share to download", "From YouTube, Facebook, TikTok…", QtIcons.Share, Color(0xFF2FCB7A), Modifier) { actions.openHowTo("YOUTUBE") }
-                        FeatureTile("Browse any site", "Videos are detected automatically", QtIcons.Public, Color(0xFF4C8DFF), Modifier, actions.openSites)
-                        FeatureTile("Hidden", "Protect private files", QtIcons.Lock, Color(0xFFFF5C93), Modifier, actions.openVault)
-                        FeatureTile("WhatsApp status", "Save statuses you've viewed", QtIcons.Downloading, Color(0xFF25D366), Modifier) { actions.openHowTo("WHATSAPP") }
-                        FeatureTile("Watch history", "Pick up where you left off", QtIcons.History, Color(0xFF9B6BFF), Modifier, actions.openWatchHistory)
-                    } else {
-                        FeatureTile("Paste any link", "1800+ sites: copy a video's link, paste it here", QtIcons.ContentPaste, Color(0xFF4C8DFF), Modifier, actions.openSites)
-                        FeatureTile("Music to MP3", "Search the Music tab, pick MP3 or FLAC", QtIcons.LibraryMusic, Color(0xFF9B6BFF), Modifier) { actions.openSearch("") }
-                    }
-                }
-            }
         }
         }
     }
