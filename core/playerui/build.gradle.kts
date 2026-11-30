@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.quicktube.android.library.compose)
+    alias(libs.plugins.skytube.android.library.compose)
 }
 
 dependencies {

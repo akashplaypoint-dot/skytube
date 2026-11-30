@@ -137,11 +137,11 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 androidx-room = { id = "androidx.room", version.ref = "room" }
-quicktube-android-application = { id = "quicktube.android.application" }
-quicktube-android-library = { id = "quicktube.android.library" }
-quicktube-android-library-compose = { id = "quicktube.android.library.compose" }
-quicktube-android-feature = { id = "quicktube.android.feature" }
-quicktube-android-room = { id = "quicktube.android.room" }
-quicktube-kmp-library = { id = "quicktube.kmp.library" }
-quicktube-kmp-compose = { id = "quicktube.kmp.compose" }
-quicktube-kmp-feature = { id = "quicktube.kmp.feature" }
+skytube-android-application = { id = "skytube.android.application" }
+skytube-android-library = { id = "skytube.android.library" }
+skytube-android-library-compose = { id = "skytube.android.library.compose" }
+skytube-android-feature = { id = "skytube.android.feature" }
+skytube-android-room = { id = "skytube.android.room" }
+skytube-kmp-library = { id = "skytube.kmp.library" }
+skytube-kmp-compose = { id = "skytube.kmp.compose" }
+skytube-kmp-feature = { id = "skytube.kmp.feature" }

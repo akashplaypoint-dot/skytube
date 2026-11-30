@@ -1,4 +1,4 @@
-# QuickTube for desktop (Linux, Windows, macOS)
+# SkyTube for desktop (Linux, Windows, macOS)
 
 The desktop app lives in `desktopApp/` and is built with **Compose Multiplatform** on the JVM. It shares the core
 modules and the Home, Search, Bulk and download-sheet screens with the Android app — one codebase, two apps.
@@ -34,7 +34,7 @@ the tag; see "release desktop" in [AGENTS.md](../AGENTS.md)). Desktop releases a
 in-app updater keeps finding the APKs.
 Packaging uses JDK 21 (Gradle's toolchain), because the IDE's bundled runtime has no `jpackage`.
 
-Publishing: GitHub Releases (all formats), Flathub (every Linux distro), the AUR (`quicktube-bin` pointing at the
+Publishing: GitHub Releases (all formats), Flathub (every Linux distro), the AUR (`skytube-bin` pointing at the
 release's `.deb`), and winget for Windows.
 
 ## How the code is shared
@@ -58,8 +58,8 @@ Both platforms are JVMs, so `commonMain` may use JDK APIs (`java.io.File`, `java
 `QtBackHandler`, `rememberClipboardReader`, `rememberTextFilePicker`) or an interface bound in each platform's Koin
 module (`platformDataModule`, `downloadModule`, `ytDlpModule`, `analyticsModule`).
 
-Desktop files: database and settings in `~/.local/share/QuickTube` (Linux), `%APPDATA%\QuickTube` (Windows),
-`~/Library/Application Support/QuickTube` (macOS); downloads in `~/Downloads/QuickTube`.
+Desktop files: database and settings in `~/.local/share/SkyTube` (Linux), `%APPDATA%\SkyTube` (Windows),
+`~/Library/Application Support/SkyTube` (macOS); downloads in `~/Downloads/SkyTube`.
 
 ## Responsive layout
 
@@ -78,7 +78,7 @@ The packaged app can render itself off-screen and save a picture, at any size:
 
 ```bash
 QT_SNAPSHOT=/tmp/home.png QT_SIZE=400x820 QT_START=youtube \
-  desktopApp/build/compose/binaries/main/app/QuickTube/bin/QuickTube
+  desktopApp/build/compose/binaries/main/app/SkyTube/bin/SkyTube
 ```
 
 `QT_START`: `video:<url>`, `search:<query>`, `channel:<url>`, `sheet:<url>`, `library`, `settings`, `youtube`,

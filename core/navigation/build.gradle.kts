@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.quicktube.kmp.library)
+    alias(libs.plugins.skytube.kmp.library)
     alias(libs.plugins.kotlin.serialization)
 }
 

@@ -23,7 +23,7 @@ jobs:
     name: Sync to GitLab
     runs-on: ubuntu-latest
     env:
-      GITLAB_PROJECT: coderboygalif/QuickTube
+      GITLAB_PROJECT: coderboygalif/SkyTube
     steps:
       - name: Check GitLab token
         id: token

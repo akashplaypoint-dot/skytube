@@ -3,7 +3,7 @@
 The Download tab's home page shows a row of our own games (where the music row used to be). **See all** opens a full list.
 Tapping a game opens its Play Store page (the store shows *Open* when it's already installed).
 
-The list lives in **Firebase Remote Config** (project `quicktube-app`), so games can be added, removed or reordered without
+The list lives in **Firebase Remote Config** (project `skytube-app`), so games can be added, removed or reordered without
 an app update.
 
 ## Parameters
@@ -81,9 +81,9 @@ graphic and end it with `=w1052-h592-rw`.
    { "remoteconfig": { "template": "promo-games.template.json" } }
    ```
    ```bash
-   firebase deploy --only remoteconfig --project quicktube-app
+   firebase deploy --only remoteconfig --project skytube-app
    ```
    Deploying replaces the **whole** Remote Config template, so first run
-   `firebase remoteconfig:get --project quicktube-app -o current.json` and copy over any parameters that aren't in this file.
+   `firebase remoteconfig:get --project skytube-app -o current.json` and copy over any parameters that aren't in this file.
 
 To test a change at once on a phone, clear the app's data (or wait for the refresh interval).

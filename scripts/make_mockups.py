@@ -95,7 +95,7 @@ def banner():
         display:flex; align-items:center; justify-content:center; box-shadow:0 20px 60px rgba(29,216,184,.35)">
         <svg width="66" height="66" viewBox="0 -960 960 960" fill="#fff"><path d="M480-337q-8 0-15-2.5t-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z"/></svg>
       </div>
-      <h1 class="grad" style="font-size:150px; margin-top:44px">QuickTube</h1>
+      <h1 class="grad" style="font-size:150px; margin-top:44px">SkyTube</h1>
       <p class="sub" style="font-size:44px; margin-top:22px; line-height:1.35">Search, watch and download videos<br>and music from YouTube and 1,800+ sites.</p>
       <div style="margin-top:46px"><span class="chip">Open source</span><span class="chip">No ads</span><span class="chip">No account</span><span class="chip">Android 7+</span></div>
     </div>'''

@@ -7,7 +7,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /** A shared module with Compose UI (Compose Multiplatform: androidx Compose on Android, Skia on desktop). */
 class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
-        pluginManager.apply("quicktube.kmp.library")
+        pluginManager.apply("skytube.kmp.library")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         pluginManager.apply("org.jetbrains.compose")
         val compose = extensions.getByType<ComposeExtension>().dependencies

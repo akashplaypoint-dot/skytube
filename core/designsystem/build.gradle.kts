@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.quicktube.kmp.compose)
+    alias(libs.plugins.skytube.kmp.compose)
 }
 
 kotlin {
@@ -15,5 +15,5 @@ kotlin {
 
 compose.resources {
     publicResClass = false
-    packageOfResClass = "com.edureminder.quicktube.core.designsystem.res"
+    packageOfResClass = "com.edureminder.skytube.core.designsystem.res"
 }

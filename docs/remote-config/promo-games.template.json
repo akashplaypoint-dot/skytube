@@ -1,7 +1,7 @@
 {
   "parameterGroups": {
     "Promo games": {
-      "description": "Our own games on QuickTube's home screen. Format: docs/PROMO_GAMES.md",
+      "description": "Our own games on SkyTube's home screen. Format: docs/PROMO_GAMES.md",
       "parameters": {
         "qt_games": {
           "defaultValue": {

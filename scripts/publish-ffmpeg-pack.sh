@@ -26,7 +26,7 @@ if gh release view "$tag" >/dev/null 2>&1; then
     echo "Release $tag exists; replacing its assets."
 else
     gh release create "$tag" --prerelease --latest=false --target main --title "Video decoder pack $version" --notes \
-"FFmpeg video decoders that QuickTube downloads on demand to play videos the phone's own decoders can't (such as 10-bit HEVC).
+"FFmpeg video decoders that SkyTube downloads on demand to play videos the phone's own decoders can't (such as 10-bit HEVC).
 
 These are the native libraries of [nextlib-media3ext](https://github.com/anilbeesetti/nextlib) $version (GPL-3.0), unchanged, one set per CPU type. Not an app release."
 fi

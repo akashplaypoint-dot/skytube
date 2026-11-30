@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.edureminder.quicktube.buildlogic"
+group = "com.edureminder.skytube.buildlogic"
 
 java {
     toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }
@@ -19,35 +19,35 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = "quicktube.android.application"
+            id = "skytube.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
-            id = "quicktube.android.library"
+            id = "skytube.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidLibraryCompose") {
-            id = "quicktube.android.library.compose"
+            id = "skytube.android.library.compose"
             implementationClass = "AndroidLibraryComposeConventionPlugin"
         }
         register("androidFeature") {
-            id = "quicktube.android.feature"
+            id = "skytube.android.feature"
             implementationClass = "AndroidFeatureConventionPlugin"
         }
         register("kmpLibrary") {
-            id = "quicktube.kmp.library"
+            id = "skytube.kmp.library"
             implementationClass = "KmpLibraryConventionPlugin"
         }
         register("kmpCompose") {
-            id = "quicktube.kmp.compose"
+            id = "skytube.kmp.compose"
             implementationClass = "KmpComposeConventionPlugin"
         }
         register("kmpFeature") {
-            id = "quicktube.kmp.feature"
+            id = "skytube.kmp.feature"
             implementationClass = "KmpFeatureConventionPlugin"
         }
         register("androidRoom") {
-            id = "quicktube.android.room"
+            id = "skytube.android.room"
             implementationClass = "AndroidRoomConventionPlugin"
         }
     }

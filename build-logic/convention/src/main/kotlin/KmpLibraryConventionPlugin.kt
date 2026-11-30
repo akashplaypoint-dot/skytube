@@ -53,9 +53,9 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             }
         }
         (kotlin as org.gradle.api.plugins.ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryExtension>("android") {
-            namespace = "com.edureminder.quicktube" + path.replace(':', '.').replace('-', '_')
-            compileSdk = QuickTubeSdk.COMPILE
-            minSdk = QuickTubeSdk.MIN
+            namespace = "com.edureminder.skytube" + path.replace(':', '.').replace('-', '_')
+            compileSdk = SkyTubeSdk.COMPILE
+            minSdk = SkyTubeSdk.MIN
             enableCoreLibraryDesugaring = true
         }
         dependencies.add("coreLibraryDesugaring", libs.lib("desugar-jdk-libs"))

@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.quicktube.kmp.compose)
+    alias(libs.plugins.skytube.kmp.compose)
 }
 
 kotlin {

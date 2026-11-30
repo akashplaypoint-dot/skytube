@@ -27,7 +27,7 @@ Examples of unacceptable behavior:
 ## Enforcement
 
 Instances of abusive, harassing or otherwise unacceptable behavior may be reported to the maintainer through
-[GitHub's private reporting](https://github.com/devgalib/QuickTube/security/advisories/new) or by contacting
+[GitHub's private reporting](https://github.com/akashplaypoint-dot/skytube/security/advisories/new) or by contacting
 [@devgalib](https://github.com/devgalib). All complaints will be reviewed and investigated promptly and fairly.
 
 The maintainer may remove, edit or reject comments, commits, code, issues and other contributions that are not aligned with this

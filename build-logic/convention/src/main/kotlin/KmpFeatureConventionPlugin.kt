@@ -6,7 +6,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 /** A shared feature module: Compose UI + ViewModels + navigation, depending only on core modules. */
 class KmpFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
-        pluginManager.apply("quicktube.kmp.compose")
+        pluginManager.apply("skytube.kmp.compose")
         pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
         extensions.getByType<KotlinMultiplatformExtension>().sourceSets.getByName("commonMain").dependencies {
             implementation(project(":core:model"))

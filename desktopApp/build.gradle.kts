@@ -84,7 +84,7 @@ abstract class FirebaseDesktopConfig : DefaultTask() {
         val project = json["project_info"] as Map<String, Any?>
         val clients = json["client"] as List<Map<String, Any?>>
         val client = clients.firstOrNull {
-            ((it["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>)["package_name"] == "com.edureminder.quicktube"
+            ((it["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>)["package_name"] == "com.edureminder.skytube"
         } ?: clients.first()
         val appId = (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"]
         val apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"]
@@ -102,7 +102,7 @@ val appVersion = (findProperty("appVersionName") as String?)?.substringBefore("-
 
 compose.desktop {
     application {
-        mainClass = "com.edureminder.quicktube.desktop.MainKt"
+        mainClass = "com.edureminder.skytube.desktop.MainKt"
         // Packaging needs a full JDK (jpackage, jlink); Gradle finds or downloads JDK 21 for it.
         javaHome = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }.get().metadata.installationPath.asFile.absolutePath
         jvmArgs += listOf("-Xmx1g", "-Dsun.java2d.uiScale.enabled=true")
@@ -111,7 +111,7 @@ compose.desktop {
             // found at run time through the "compose.application.resources.dir" property (see core:common Tools).
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
-            packageName = "QuickTube"
+            packageName = "SkyTube"
             packageVersion = appVersion
             description = "Download and watch videos and music from YouTube and 1800+ sites"
             vendor = "edureminder"
@@ -119,25 +119,25 @@ compose.desktop {
             licenseFile.set(rootProject.file("LICENSE"))
             modules("java.sql", "java.naming", "java.prefs", "java.net.http", "jdk.unsupported", "jdk.crypto.ec", "jdk.accessibility")
             linux {
-                packageName = "quicktube"
-                iconFile.set(project.file("icons/quicktube.png"))
+                packageName = "skytube"
+                iconFile.set(project.file("icons/skytube.png"))
                 menuGroup = "AudioVideo"
                 appCategory = "Video"
                 debMaintainer = "billing@edureminder.com"
                 shortcut = true
             }
             windows {
-                iconFile.set(project.file("icons/quicktube.ico"))
-                menuGroup = "QuickTube"
+                iconFile.set(project.file("icons/skytube.ico"))
+                menuGroup = "SkyTube"
                 perUserInstall = true
                 shortcut = true
                 dirChooser = true
-                // Keep this id forever: Windows uses it to upgrade an installed QuickTube in place.
+                // Keep this id forever: Windows uses it to upgrade an installed SkyTube in place.
                 upgradeUuid = "6b0c6f0e-5c3e-4c8e-9d0b-4f3c2a9b7e11"
             }
             macOS {
-                bundleID = "com.edureminder.quicktube.desktop"
-                iconFile.set(project.file("icons/quicktube.png"))
+                bundleID = "com.edureminder.skytube.desktop"
+                iconFile.set(project.file("icons/skytube.png"))
             }
         }
     }
