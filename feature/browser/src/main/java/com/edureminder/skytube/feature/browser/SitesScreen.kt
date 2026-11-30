@@ -120,7 +120,10 @@ fun SitesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onHistory: () -> U
     }
 }
 
-private val ADULT_SITE_NAMES = setOf("XNXX", "xHamster", "XVideos", "Pornhub", "RedTube")
+private val ADULT_SITE_NAMES = setOf(
+    "XNXX", "xHamster", "XVideos", "Pornhub", "RedTube", "YouPorn", "SpankBang", "Tube8", "Tnaflix", "Eporner",
+    "DrTuber", "Beeg", "HClips", "Nuvid", "Chaturbate", "Stripchat", "LiveJasmin", "MyFreeCams", "CamSoda", "ManyVids",
+)
 
 @Composable
 private fun SectionTitle(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {

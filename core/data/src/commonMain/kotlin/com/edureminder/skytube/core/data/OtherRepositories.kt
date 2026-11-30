@@ -106,8 +106,23 @@ internal class BrowserRepositoryImpl(
             SiteEntity(name = "XVideos", url = "https://www.xvideos.com/", builtIn = true, position = 12),
             SiteEntity(name = "Pornhub", url = "https://www.pornhub.com/", builtIn = true, position = 13),
             SiteEntity(name = "RedTube", url = "https://www.redtube.com/", builtIn = true, position = 14),
+            SiteEntity(name = "YouPorn", url = "https://www.youporn.com/", builtIn = true, position = 15),
+            SiteEntity(name = "SpankBang", url = "https://spankbang.com/", builtIn = true, position = 16),
+            SiteEntity(name = "Tube8", url = "https://www.tube8.com/", builtIn = true, position = 17),
+            SiteEntity(name = "Tnaflix", url = "https://www.tnaflix.com/", builtIn = true, position = 18),
+            SiteEntity(name = "Eporner", url = "https://www.eporner.com/", builtIn = true, position = 19),
+            SiteEntity(name = "DrTuber", url = "https://www.drtuber.com/", builtIn = true, position = 20),
+            SiteEntity(name = "Beeg", url = "https://beeg.com/", builtIn = true, position = 21),
+            SiteEntity(name = "HClips", url = "https://hclips.com/", builtIn = true, position = 22),
+            SiteEntity(name = "Nuvid", url = "https://www.nuvid.com/", builtIn = true, position = 23),
+            SiteEntity(name = "Chaturbate", url = "https://chaturbate.com/", builtIn = true, position = 24),
+            SiteEntity(name = "Stripchat", url = "https://stripchat.com/", builtIn = true, position = 25),
+            SiteEntity(name = "LiveJasmin", url = "https://www.livejasmin.com/", builtIn = true, position = 26),
+            SiteEntity(name = "MyFreeCams", url = "https://www.myfreecams.com/", builtIn = true, position = 27),
+            SiteEntity(name = "CamSoda", url = "https://www.camsoda.com/", builtIn = true, position = 28),
+            SiteEntity(name = "ManyVids", url = "https://www.manyvids.com/", builtIn = true, position = 29),
         )
-        val ADULT_SITES = DEFAULT_SITES.filter { it.position in 10..14 }
+        val ADULT_SITES = DEFAULT_SITES.filter { it.position in 10..29 }
         private const val BILIBILI_URL = "https://m.bilibili.com/"
     }
 }
