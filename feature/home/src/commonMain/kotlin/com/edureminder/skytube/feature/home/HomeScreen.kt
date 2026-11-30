@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.IntOffset
 import com.edureminder.skytube.core.designsystem.IconTile
+import com.edureminder.skytube.core.designsystem.QtIconButton
 import com.edureminder.skytube.core.designsystem.pressable
 import com.edureminder.skytube.core.ui.centeringPadding
 import com.edureminder.skytube.core.ui.isMobilePlatform
@@ -138,7 +139,11 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxSize()) {
         com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
-            HomeTabs(pager.currentPage + pager.currentPageOffsetFraction) { i -> scope.launch { pager.animateScrollToPage(i) } }
+            HomeTabs(
+                position = pager.currentPage + pager.currentPageOffsetFraction,
+                onSelect = { i -> scope.launch { pager.animateScrollToPage(i) } },
+                onSearch = { actions.openSearch("") },
+            )
         }
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
             when (page) {
@@ -153,13 +158,13 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
 
 /** Text tabs with a gradient pill indicator that glides between them while swiping. */
 @Composable
-private fun HomeTabs(position: Float, onSelect: (Int) -> Unit) {
+private fun HomeTabs(position: Float, onSelect: (Int) -> Unit, onSearch: () -> Unit) {
     val brand = LocalQtExtras.current.brand
     var widths by remember { mutableStateOf(List(tabs.size) { 0 }) }
     var offsets by remember { mutableStateOf(List(tabs.size) { 0 }) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { i, title ->
                 val active = kotlin.math.abs(position - i) < 0.5f
                 Box(
@@ -176,6 +181,12 @@ private fun HomeTabs(position: Float, onSelect: (Int) -> Unit) {
                     )
                 }
             }
+            QtIconButton(
+                icon = QtIcons.Search,
+                contentDescription = "Search",
+                onClick = onSearch,
+                modifier = Modifier.padding(start = 4.dp),
+            )
         }
         // Indicator interpolates between tab centres as the pager moves.
         val lo = position.toInt().coerceIn(0, tabs.lastIndex)
@@ -229,31 +240,7 @@ private fun DiscoverTab(
         val side = maxWidth.centeringPadding(720.dp)
         val wideTiles = maxWidth >= 640.dp
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, bottom = 28.dp + LocalBottomBarHeight.current)) {
-            item(key = "hero") {
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 22.dp)
-                        .graphicsLayer {
-                            val y = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f
-                            translationY = y * 0.45f
-                            alpha = (1f - y / 420f).coerceIn(0f, 1f)
-                            val sc = 1f - (y / 2400f).coerceIn(0f, 0.08f)
-                            scaleX = sc; scaleY = sc
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier.size(64.dp).shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = ex.brandStart, spotColor = ex.brandStart)
-                            .clip(RoundedCornerShape(20.dp)).background(ex.brand),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(QtIcons.Download, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp)) }
-                    Text("SkyTube", style = BrandTitle.copy(brush = ex.brand), modifier = Modifier.padding(top = 14.dp))
-                    Text(
-                        "Search, paste a link, or share from any app",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
+            item(key = "hero") { Spacer(Modifier.height(12.dp)) }
             item(key = "search") {
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Row(
