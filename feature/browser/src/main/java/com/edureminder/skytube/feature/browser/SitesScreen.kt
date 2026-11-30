@@ -69,10 +69,10 @@ fun SiteIcon(name: String, url: String = name) {
     } else BrandTile(if (brandFor(name) != null) name else url, size = 46.dp, label = name)
 }
 
-/** The site's own favicon is the safest small official brand asset; fallback remains local and deterministic. */
+/** Google fetches the site's own favicon and serves it at a stable URL; fallback remains local and deterministic. */
 private fun officialFavicon(url: String): String {
     val host = Uri.parse(url).host?.removePrefix("www.") ?: return url
-    return "https://$host/favicon.ico"
+    return "https://www.google.com/s2/favicons?domain=$host&sz=128"
 }
 
 @Composable
