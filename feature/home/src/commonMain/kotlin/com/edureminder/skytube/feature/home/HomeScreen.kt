@@ -114,7 +114,8 @@ class HomeActions(
     val openLocalPlaylist: (Long) -> Unit = {},
 )
 
-private val tabs = listOf("Search", "YouTube", "Music", "More")
+// YouTube is the landing page: the home screen opens directly on the video feed, like YouTube.
+private val tabs = listOf("YouTube", "Search", "Music", "More")
 
 @Composable
 fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
@@ -131,9 +132,9 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
 
     LaunchedEffect(pager.currentPage) {
         when (pager.currentPage) {
-            // The Search page warms the YouTube tab only when it shows the trending row (Settings → Trending on home).
-            0 -> { if (vm.showTrending.value) vm.ensureFeed() }
-            1 -> vm.ensureFeed()
+            0 -> vm.ensureFeed()
+            // The Discover/Search page can still show its optional trending shelf.
+            1 -> { if (vm.showTrending.value) vm.ensureFeed() }
         }
     }
 
@@ -147,8 +148,8 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
         }
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
             when (page) {
-                0 -> DiscoverTab(vm, actions, onDownload = sheet::open, onSeeTrending = { scope.launch { pager.animateScrollToPage(1) } }, onSeeMusic = { scope.launch { pager.animateScrollToPage(2) } })
-                1 -> YouTubeTab(actions, onDownload = sheet::open, feedChips = { FeedChips(vm) }) { top -> FeedList(vm, actions, onDownload = sheet::open, top = top) }
+                0 -> YouTubeTab(actions, onDownload = sheet::open, feedChips = { FeedChips(vm) }) { top -> FeedList(vm, actions, onDownload = sheet::open, top = top) }
+                1 -> DiscoverTab(vm, actions, onDownload = sheet::open, onSeeTrending = { scope.launch { pager.animateScrollToPage(0) } }, onSeeMusic = { scope.launch { pager.animateScrollToPage(2) } })
                 2 -> MusicHome(actions, onDownload = sheet::open)
                 else -> MoreTab(actions)
             }
