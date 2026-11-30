@@ -24,4 +24,15 @@ object HomeTabs {
         show(YOUTUBE)
     }
     fun searchConsumed() { _search.value = null }
+
+    private val _shorts = MutableStateFlow(false)
+    /** Asks the YouTube tab to switch to its vertically snapping Shorts mode. */
+    val shorts: StateFlow<Boolean> = _shorts
+
+    fun openShorts() {
+        _shorts.value = true
+        show(YOUTUBE)
+    }
+
+    fun shortsConsumed() { _shorts.value = false }
 }

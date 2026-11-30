@@ -105,6 +105,7 @@ data class YtSearchUi(
     val loadingMore: Boolean = false,
     val error: String? = null,
     val nextPage: Any? = null,
+    val shortsMode: Boolean = false,
 )
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -142,9 +143,20 @@ class YouTubeSearchViewModel(
         if (filter != _ui.value.filter) search(q, filter)
     }
 
+    /** Load the Shorts feed without treating the shortcut as a user text search. */
+    fun openShorts() {
+        job?.cancel()
+        _ui.value = YtSearchUi(filter = SearchFilter.SHORTS, loading = true, shortsMode = true)
+        job = viewModelScope.launch {
+            runCatching { media.search("shorts", SearchFilter.SHORTS) }
+                .onSuccess { p -> _ui.value = YtSearchUi(filter = SearchFilter.SHORTS, items = p.items.distinctBy { it.url }, nextPage = p.nextPage, shortsMode = true) }
+                .onFailure { e -> _ui.value = YtSearchUi(filter = SearchFilter.SHORTS, error = e.message ?: "Shorts failed", shortsMode = true) }
+        }
+    }
+
     fun loadMore() {
         val s = _ui.value
-        val q = s.query ?: return
+        val q = s.query ?: if (s.shortsMode) "shorts" else return
         if (s.loading || s.loadingMore || s.nextPage == null) return
         _ui.update { it.copy(loadingMore = true) }
         job = viewModelScope.launch {
@@ -189,11 +201,18 @@ internal fun YouTubeTab(
     val submit = { q: String -> vm.search(q); focus.clearFocus() }
     val asked by com.edureminder.skytube.core.navigation.HomeTabs.search.collectAsStateWithLifecycle()
     LaunchedEffect(asked) { asked?.let { (q, f) -> if (f != null) vm.search(q, f) else vm.search(q); com.edureminder.skytube.core.navigation.HomeTabs.searchConsumed() } }
+    val shortsRequested by com.edureminder.skytube.core.navigation.HomeTabs.shorts.collectAsStateWithLifecycle()
+    LaunchedEffect(shortsRequested) {
+        if (shortsRequested) {
+            vm.openShorts()
+            com.edureminder.skytube.core.navigation.HomeTabs.shortsConsumed()
+        }
+    }
     // Back leaves the search: first the field, then the results.
-    com.edureminder.skytube.core.ui.QtBackHandler(focused || ui.query != null) {
+    com.edureminder.skytube.core.ui.QtBackHandler(focused || ui.query != null || ui.shortsMode) {
         if (focused) focus.clearFocus() else vm.clear()
     }
-    val mode = when { focused -> 0; ui.query != null -> 1; else -> 2 }
+    val mode = when { focused -> 0; ui.query != null || ui.shortsMode -> 1; else -> 2 }
     val header = rememberHideOnScroll()
     // A new page (typing, results, back to the feed) starts with the header showing.
     LaunchedEffect(mode, ui.query, ui.filter) { header.show() }
@@ -211,7 +230,7 @@ internal fun YouTubeTab(
                     isRecent = typed.isBlank(), top = top,
                     onPick = submit, onFill = { vm.typed.value = it }, onForget = { vm.forget(it) },
                 )
-                1 -> Results(ui, actions, onDownload, top = top, onMore = vm::loadMore, onRetry = { vm.search(ui.query!!) })
+                1 -> Results(ui, actions, onDownload, top = top, onMore = vm::loadMore, onRetry = { if (ui.shortsMode) vm.openShorts() else vm.search(ui.query!!) })
                 else -> feed(top)
             }
         }
@@ -221,16 +240,18 @@ internal fun YouTubeTab(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             SearchField(
-                text = typed, onText = { vm.typed.value = it }, onSubmit = { submit(typed) },
-                onClear = { if (typed.isNotEmpty() && focused) vm.typed.value = "" else { vm.clear(); focus.clearFocus() } },
-                showClear = typed.isNotEmpty() || ui.query != null,
+                text = if (ui.shortsMode) "Shorts" else typed,
+                onText = { if (!ui.shortsMode) vm.typed.value = it }, onSubmit = { submit(typed) },
+                onClear = { if (ui.shortsMode) { vm.clear(); focus.clearFocus() } else if (typed.isNotEmpty() && focused) vm.typed.value = "" else { vm.clear(); focus.clearFocus() } },
+                showClear = typed.isNotEmpty() || ui.query != null || ui.shortsMode,
+                readOnly = ui.shortsMode,
                 onFocus = { focused = it },
                 onHistory = actions.openWatchHistory,
                 onPlaylists = { actions.openPlaylists(false) },
                 onSubscriptions = actions.openSubscriptions,
             )
             when (mode) {
-                1 -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                1 -> if (!ui.shortsMode) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filters) { (f, label) -> QtChip(label, ui.filter == f, { vm.setFilter(f) }) }
                 }
                 2 -> feedChips()
@@ -242,6 +263,7 @@ internal fun YouTubeTab(
 @Composable
 private fun SearchField(
     text: String, onText: (String) -> Unit, onSubmit: () -> Unit, onClear: () -> Unit, showClear: Boolean, onFocus: (Boolean) -> Unit,
+    readOnly: Boolean = false,
     onHistory: () -> Unit,
     onPlaylists: () -> Unit,
     onSubscriptions: () -> Unit,
@@ -259,6 +281,7 @@ private fun SearchField(
             if (text.isEmpty()) Text("Search YouTube", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
             BasicTextField(
                 text, onText, singleLine = true,
+                readOnly = readOnly,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
                 cursorBrush = SolidColor(cs.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
