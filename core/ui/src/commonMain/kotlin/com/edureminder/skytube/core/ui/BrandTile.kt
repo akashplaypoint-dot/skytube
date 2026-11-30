@@ -40,6 +40,11 @@ fun brandFor(nameOrUrl: String): BrandSpec? {
         // Bilibili's blue with its initial (no mark of its own here).
         "bilibili" in k || "b23.tv" in k -> BrandSpec(null, SolidColor(Color(0xFF00A1D6)))
         "soundcloud" in k -> BrandSpec(BrandIcons.SoundCloud, Brush.linearGradient(listOf(Color(0xFFFF8800), Color(0xFFFF3300))))
+        "xnxx" in k -> BrandSpec(null, SolidColor(Color(0xFF1B1B1B)))
+        "xhamster" in k -> BrandSpec(null, SolidColor(Color(0xFFF5A623)))
+        "xvideos" in k -> BrandSpec(null, SolidColor(Color(0xFFFF8A00)))
+        "pornhub" in k -> BrandSpec(null, SolidColor(Color(0xFFFF9000)))
+        "redtube" in k -> BrandSpec(null, SolidColor(Color(0xFFE53935)))
         else -> null
     }
 }

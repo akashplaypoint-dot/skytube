@@ -6,11 +6,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +64,18 @@ fun SitesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onHistory: () -> U
     val sites by vm.sites.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf<Set<Long>?>(null) }
     var adding by remember { mutableStateOf(false) }
-    Scaffold(topBar = {
+    val favoriteNames = setOf("YouTube", "Instagram", "Facebook", "TikTok")
+    val favorites = sites.filter { it.name in favoriteNames }.ifEmpty { sites.take(4) }
+    val categories = listOf(
+        "Social Media" to sites.filter { it.name in setOf("Instagram", "Facebook", "TikTok", "Twitter/X", "WhatsApp") },
+        "Entertainment" to sites.filter { it.name in setOf("SoundCloud", "Dailymotion", "Vimeo", "Bilibili") },
+        "Video Platforms" to sites.filter { it.name in setOf("YouTube", "YouTube Web") },
+        "18+ Websites" to sites.filter { it.name in ADULT_SITE_NAMES },
+        "Other Websites" to sites.filter { s ->
+            s !in favorites && s.name !in setOf("Instagram", "Facebook", "TikTok", "Twitter/X", "WhatsApp", "SoundCloud", "Dailymotion", "Vimeo", "Bilibili", "YouTube", "YouTube Web") && s.name !in ADULT_SITE_NAMES
+        },
+    ).filter { it.second.isNotEmpty() }
+    Scaffold(containerColor = Color.White, topBar = {
         val d = deleting
         if (d == null) QtTopBar("Sites", onBack) {
             QtIconButton(QtIcons.History, "History", onHistory)
@@ -68,33 +85,17 @@ fun SitesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onHistory: () -> U
             TextButton(enabled = d.isNotEmpty(), onClick = { vm.delete(d.toList()); deleting = null }) { Text("Delete") }
         }
     }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad)) {
-            items(sites.size) { i ->
-                val s = sites[i]
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        val d = deleting
-                        if (d != null) deleting = if (s.id in d) d - s.id else d + s.id else onOpen(s.url)
-                    }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SiteIcon(s.name, s.url)
-                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(s.name, style = MaterialTheme.typography.bodyLarge)
-                            // The app's own YouTube is the one to use; the website ("YouTube Web") is there for signing in.
-                            if (s.url == BUILT_IN_YOUTUBE_URL) SiteTag("Recommended", MaterialTheme.colorScheme.primary)
-                        }
-                        Text(when {
-                            s.url == BUILT_IN_YOUTUBE_URL -> "Built into SkyTube"
-                            s.url.startsWith("skytube://") -> "Built-in tool"
-                            else -> s.url
-                        }, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    deleting?.let { d -> Checkbox(s.id in d, { _ -> deleting = if (s.id in d) d - s.id else d + s.id }) }
-                }
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            SectionTitle("Favorite", QtIcons.Favorite)
+            SiteGrid(favorites, deleting, onOpen) { id, selected -> deleting = if (selected) deleting.orEmpty() - id else deleting.orEmpty() + id }
+            Spacer(Modifier.height(18.dp))
+            SponsoredBanner()
+            categories.forEach { (title, entries) ->
+                SectionTitle(title, if (title == "18+ Websites") QtIcons.Lock else QtIcons.Public)
+                SiteGrid(entries, deleting, onOpen) { id, selected -> deleting = if (selected) deleting.orEmpty() - id else deleting.orEmpty() + id }
+                Spacer(Modifier.height(10.dp))
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
     if (adding) {
@@ -116,6 +117,66 @@ fun SitesScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onHistory: () -> U
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } },
         )
+    }
+}
+
+private val ADULT_SITE_NAMES = setOf("XNXX", "xHamster", "XVideos", "Pornhub", "RedTube")
+
+@Composable
+private fun SectionTitle(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun SiteGrid(
+    sites: List<com.edureminder.skytube.core.model.Site>,
+    deleting: Set<Long>?,
+    onOpen: (String) -> Unit,
+    onSelect: (Long, Boolean) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        sites.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                row.forEach { site ->
+                    val selected = site.id in deleting.orEmpty()
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable {
+                            if (deleting != null) onSelect(site.id, selected) else onOpen(site.url)
+                        }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            SiteIcon(site.name, site.url)
+                            if (deleting != null) Checkbox(selected, { onSelect(site.id, selected) }, modifier = Modifier.size(22.dp))
+                        }
+                        Text(site.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SponsoredBanner() {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFFF1F5F9)).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFDBEAFE)), contentAlignment = Alignment.Center) {
+            Icon(QtIcons.Bolt, "Sponsored", tint = Color(0xFF2563EB), modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text("Sponsored", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text("Discover something new", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("A cleaner way to explore the web", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("AD", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -43,6 +43,14 @@ internal class BrowserRepositoryImpl(
                 if (siteDao.countUrlOrName(BILIBILI_URL, "Bilibili") == 0 && siteDao.count() > 0) siteDao.insert(DEFAULT_SITES.first { it.url == BILIBILI_URL })
                 flags.set("site_bilibili")
             }
+            // Curated adult sites are added once for existing installations, then remain user-managed.
+            ADULT_SITES.forEach { site ->
+                val flag = "site_adult_" + site.name.lowercase().replace("[^a-z0-9]+".toRegex(), "_")
+                if (!flags.isSet(flag)) {
+                    if (siteDao.countUrlOrName(site.url, site.name) == 0 && siteDao.count() > 0) siteDao.insert(site)
+                    flags.set(flag)
+                }
+            }
         }
         .map { list -> list.map { it.asModel() } }
     override val history = historyDao.observe().map { list -> list.map { it.asModel() } }
@@ -93,7 +101,13 @@ internal class BrowserRepositoryImpl(
             SiteEntity(name = "Vimeo", url = "https://vimeo.com/", builtIn = true, position = 7),
             SiteEntity(name = "SoundCloud", url = "https://m.soundcloud.com/", builtIn = true, position = 8),
             SiteEntity(name = "Bilibili", url = BILIBILI_URL, builtIn = true, position = 9),
+            SiteEntity(name = "XNXX", url = "https://www.xnxx.com/", builtIn = true, position = 10),
+            SiteEntity(name = "xHamster", url = "https://xhamster.com/", builtIn = true, position = 11),
+            SiteEntity(name = "XVideos", url = "https://www.xvideos.com/", builtIn = true, position = 12),
+            SiteEntity(name = "Pornhub", url = "https://www.pornhub.com/", builtIn = true, position = 13),
+            SiteEntity(name = "RedTube", url = "https://www.redtube.com/", builtIn = true, position = 14),
         )
+        val ADULT_SITES = DEFAULT_SITES.filter { it.position in 10..14 }
         private const val BILIBILI_URL = "https://m.bilibili.com/"
     }
 }
