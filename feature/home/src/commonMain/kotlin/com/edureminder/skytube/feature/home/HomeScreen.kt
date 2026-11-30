@@ -106,6 +106,7 @@ class HomeActions(
     val openVault: () -> Unit = {},
     /** All our games (See all on the games row). */
     val openGames: () -> Unit = {},
+    val openLiveTv: () -> Unit = {},
     val openBulk: () -> Unit = {},
     val openSubscriptions: () -> Unit = {},
     val openPlaylists: (music: Boolean) -> Unit = {},

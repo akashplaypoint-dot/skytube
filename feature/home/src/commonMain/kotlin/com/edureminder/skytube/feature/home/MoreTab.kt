@@ -38,6 +38,7 @@ private val morePlatforms = listOf(
 private class Shortcut(val title: String, val hint: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val color: Long, val open: (HomeActions) -> Unit)
 
 private val shortcuts = listOf(
+    Shortcut("Live TV", "Import M3U/M3U8 channels", QtIcons.PlayCircleOutline, 0xFFE5243B) { it.openLiveTv() },
     Shortcut("Bulk download", "Many links at once", QtIcons.Checklist, 0xFFFF8A3D) { it.openBulk() },
     Shortcut("Subscriptions", "Channels you follow and their new videos", QtIcons.Subscriptions, 0xFFFF0033) { it.openSubscriptions() },
     Shortcut("Video playlists", if (isMobilePlatform) "Made on this phone" else "Made in SkyTube", QtIcons.PlaylistPlay, 0xFF4C8DFF) { it.openPlaylists(false) },

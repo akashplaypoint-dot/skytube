@@ -89,6 +89,7 @@ import com.edureminder.skytube.feature.tools.VaultScreen
 import com.edureminder.skytube.feature.home.HomeScreen
 import com.edureminder.skytube.feature.home.GamesScreen
 import com.edureminder.skytube.feature.home.HowToScreen
+import com.edureminder.skytube.LiveTvScreen
 import com.edureminder.skytube.feature.library.DownloadingScreen
 import com.edureminder.skytube.feature.library.LibraryScreen
 import com.edureminder.skytube.feature.player.MiniPlayer
@@ -237,6 +238,7 @@ fun AppNavHost(nav: NavHostController) {
                         },
                         openVault = { nav.navigate(VaultRoute) },
                         openGames = { nav.navigate(GamesRoute) },
+                        openLiveTv = { nav.navigate(LiveTvRoute) },
                         openBulk = { nav.navigate(BulkRoute()) },
                         openSubscriptions = { nav.navigate(SubscriptionsRoute) },
                         openPlaylists = { music -> nav.navigate(LocalPlaylistsRoute(music)) },
@@ -374,6 +376,28 @@ fun AppNavHost(nav: NavHostController) {
             composable<ChannelRoute> { e -> ListPageScreen(e.toRoute<ChannelRoute>().url, true, nav::popBackStack, ::openItem) }
             composable<PlaylistRoute> { e -> ListPageScreen(e.toRoute<PlaylistRoute>().url, false, nav::popBackStack, ::openItem) }
             composable<GamesRoute> { GamesScreen(nav::popBackStack) }
+            composable<LiveTvRoute> {
+                LiveTvScreen(
+                    onBack = nav::popBackStack,
+                    onPlay = { channels, index ->
+                        player.play(
+                            channels.map { channel ->
+                                com.edureminder.skytube.core.media.PlayItem(
+                                    id = "iptv:${channel.url}",
+                                    uri = channel.url,
+                                    title = channel.name,
+                                    artist = channel.group,
+                                    artwork = channel.logo,
+                                    isVideo = true,
+                                    historyKey = channel.url,
+                                )
+                            },
+                            index,
+                        )
+                        nav.navigate(PlayerRoute) { launchSingleTop = true }
+                    },
+                )
+            }
             composable<BulkRoute> { e ->
                 val r = e.toRoute<BulkRoute>()
                 com.edureminder.skytube.feature.home.BulkScreen(r.text, r.name, nav::popBackStack,
