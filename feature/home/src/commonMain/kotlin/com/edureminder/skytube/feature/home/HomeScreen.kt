@@ -287,6 +287,7 @@ private fun DiscoverTab(
                     }
                     Spacer(Modifier.height(22.dp))
                     QuickSites(actions, onYouTube = onSeeTrending, onShorts = actions.openShorts)
+                    SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) }, modifier = Modifier.padding(top = 14.dp))
                 }
             }
             if (showTrending && (feed.items.isNotEmpty() || feed.loading)) item(key = "trending") {

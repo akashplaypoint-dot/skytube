@@ -330,12 +330,19 @@ private fun Results(
                 // One full-width card per row on phones; on tablets and desktop windows as many ~340dp cards as fit,
                 // so a picture is never taller than the window. Channels and playlists keep a full-width row.
                 LazyVerticalGrid(GridCells.Adaptive(340.dp), state = state, contentPadding = PaddingValues(top = top + 6.dp, bottom = bottom)) {
-                    items(ui.items, key = { it.url }, span = { if (it.kind == ItemKind.VIDEO) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { item ->
-                        Box(Modifier.animateItem()) {
-                            if (item.kind == ItemKind.VIDEO) VideoFeedCard(
-                                item, onClick = { actions.openItem(item) }, onDownload = { onDownload(item) },
-                                onChannel = item.uploaderUrl?.let { u -> { actions.openChannel(u) } },
-                            ) else MediaRow(item, onClick = { actions.openItem(item) })
+                    ui.items.forEachIndexed { index, media ->
+                        if (index > 0 && index % 10 == 0) item(
+                            key = "adsterra-search-$index", span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
+                        }
+                        item(key = media.url, span = { if (media.kind == ItemKind.VIDEO) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) {
+                            Box(Modifier.animateItem()) {
+                                if (media.kind == ItemKind.VIDEO) VideoFeedCard(
+                                    media, onClick = { actions.openItem(media) }, onDownload = { onDownload(media) },
+                                    onChannel = media.uploaderUrl?.let { u -> { actions.openChannel(u) } },
+                                ) else MediaRow(media, onClick = { actions.openItem(media) })
+                            }
                         }
                     }
                     if (ui.loadingMore) item(span = { GridItemSpan(maxLineSpan) }) { FooterLoading() }
@@ -368,11 +375,16 @@ private fun ShortsFeed(
             flingBehavior = fling,
             contentPadding = PaddingValues(top = top, bottom = bottom),
         ) {
-            items(ui.items, key = { it.url }) { item ->
-                ShortsFeedCard(
-                    item, Modifier.fillMaxWidth().height(itemHeight),
-                    onClick = { actions.openItem(item) }, onDownload = { onDownload(item) },
-                )
+            ui.items.forEachIndexed { index, media ->
+                if (index > 0 && index % 5 == 0) item(key = "adsterra-sponsored-$index") {
+                    SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
+                }
+                item(key = media.url) {
+                    ShortsFeedCard(
+                        media, Modifier.fillMaxWidth().height(itemHeight),
+                        onClick = { actions.openItem(media) }, onDownload = { onDownload(media) },
+                    )
+                }
             }
             if (ui.loadingMore) item { FooterLoading() }
         }
