@@ -10,4 +10,8 @@ kotlin {
         implementation(projects.core.common)
         implementation(libs.cmp.navigation.compose)
     }
+
+    sourceSets.commonTest.dependencies {
+        implementation(kotlin("test"))
+    }
 }
