@@ -104,9 +104,9 @@ import org.koin.compose.koinInject
 
 private val tabs = listOf(
     NavTab(HomeRoute, "Download", QtIcons.Download, QtIcons.Download),
-    NavTab(LibraryRoute, "Play", QtIcons.PlayCircleOutline, QtIcons.PlayCircle),
-    NavTab(GalleryRoute, "Gallery", QtIcons.Gallery, QtIcons.GalleryFilled),
+    NavTab(HomeRoute, "Reels", QtIcons.Movie, QtIcons.Movie),
     NavTab(LiveTvRoute, "Live TV", QtIcons.Videocam, QtIcons.Videocam),
+    NavTab(GalleryRoute, "Gallery", QtIcons.Gallery, QtIcons.GalleryFilled),
     NavTab(SettingsRoute, "Settings", QtIcons.Settings, QtIcons.SettingsFilled),
 )
 
@@ -165,6 +165,10 @@ fun AppNavHost(nav: NavHostController) {
     }
     val density = LocalDensity.current
     var overlayHeight by remember { mutableStateOf(0.dp) }
+    var homeTabOverride by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(dest?.route) {
+        if (dest?.hasRoute(HomeRoute::class) != true) homeTabOverride = null
+    }
     // The phone's own navigation bar (gesture pill or buttons), which content must also clear.
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Surface (not a plain Box) so screens get the theme's content colour, like Scaffold provided before.
@@ -173,19 +177,31 @@ fun AppNavHost(nav: NavHostController) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val widthClass = com.edureminder.skytube.core.ui.WidthClass.of(maxWidth)
     val rail = widthClass.isWide && onTab && !barHidden.value
-    val selectedTab = tabs.indexOfFirst { t -> dest?.hierarchy?.any { it.hasRoute(t.route::class) } == true }
+    val selectedByRoute = tabs.indexOfFirst { t -> dest?.hierarchy?.any { it.hasRoute(t.route::class) } == true }
+    val selectedTab = if (dest?.hasRoute(HomeRoute::class) == true) homeTabOverride ?: selectedByRoute else selectedByRoute
     val selectTab = { i: Int ->
-        nav.navigate(tabs[i].route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+        if (i == 1) {
+            homeTabOverride = i
+            com.edureminder.skytube.core.navigation.HomeTabs.openShorts()
+            nav.navigate(HomeRoute) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        } else {
+            homeTabOverride = if (i == 0) i else null
+            nav.navigate(tabs[i].route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
     }
     CompositionLocalProvider(com.edureminder.skytube.core.ui.LocalWidthClass provides widthClass) {
     Row(Modifier.fillMaxSize()) {
     if (rail) com.edureminder.skytube.core.ui.QtNavRail(
         tabs.map { com.edureminder.skytube.core.ui.QtNavItem(it.label, it.icon, it.selectedIcon) }, selectedTab.coerceAtLeast(0), { selectTab(it) },
-        badges = mapOf(1 to activeCount), expanded = widthClass == com.edureminder.skytube.core.ui.WidthClass.EXPANDED,
+        badges = mapOf(0 to activeCount), expanded = widthClass == com.edureminder.skytube.core.ui.WidthClass.EXPANDED,
     )
     Box(Modifier.weight(1f).fillMaxHeight()) {
         // Tab screens draw behind the floating bar (and see their content through the gaps around it);
@@ -465,7 +481,7 @@ fun AppNavHost(nav: NavHostController) {
                 if (galleryId != null) GalleryPlayerActivity.start(context, galleryId) else nav.navigate(PlayerRoute) { launchSingleTop = true }
             })
             if (onTab && !barHidden.value && !rail) {
-                FloatingNavBar(tabs, selectedTab, onSelect = { selectTab(it) }, badges = mapOf(1 to activeCount))
+                FloatingNavBar(tabs, selectedTab, onSelect = { selectTab(it) }, badges = mapOf(0 to activeCount))
             } else if (miniVisible) Spacer(Modifier.navigationBarsPadding().height(8.dp))
         }
     }
