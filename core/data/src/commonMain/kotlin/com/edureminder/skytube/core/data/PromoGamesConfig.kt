@@ -19,7 +19,9 @@ internal object PromoGamesConfig {
     /** Null when [raw] isn't a games document; otherwise its enabled, complete entries. */
     fun parse(raw: String): List<PromoGame>? = runCatching {
         if (raw.isBlank()) return null
-        json.decodeFromString<GamesDoc>(raw).games.filter { it.enabled && it.name.isNotBlank() && it.packageName.isNotBlank() }.map { g ->
+        json.decodeFromString<GamesDoc>(raw).games.filter {
+            it.enabled && it.name.isNotBlank() && it.packageName.isNotBlank() && it.packageName != "com.edureminder.arrow"
+        }.map { g ->
             PromoGame(
                 id = g.id, name = g.name, packageName = g.packageName, iconUrl = g.icon, bannerUrl = g.banner?.ifBlank { null },
                 tagline = g.tagline, genre = g.genre,
@@ -29,14 +31,7 @@ internal object PromoGamesConfig {
     }.getOrNull()
 
     /** Shown before the first successful fetch (and in builds without Firebase). */
-    val BUILT_IN = listOf(
-        PromoGame(
-            id = "arrow", name = "Arrow Puzzle: Puzzle Escape", packageName = "com.edureminder.arrow",
-            iconUrl = "https://play-lh.googleusercontent.com/92-fPbbSm080ASr0slQYAkRzoZJe49BHbKsWGAWW-HaWOEK433FVlZjXNywcfg_xuUnMBZQVWsdu6VG2xlKs=s256-rw",
-            bannerUrl = "https://play-lh.googleusercontent.com/wuVcRpj6ZwqsUQ-KARBPLQJ4I25kYYZua2-cYE4E1n2c7vCmNS1CPrXJUpHhnyf2FTkjKK2UJEvV51aW2QuJmZQ=w1052-h592-rw",
-            tagline = "Tap arrows to clear the maze!", genre = "Puzzle",
-        ),
-    )
+    val BUILT_IN = emptyList<PromoGame>()
 }
 
 @Serializable
