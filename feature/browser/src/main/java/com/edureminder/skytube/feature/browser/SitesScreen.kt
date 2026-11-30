@@ -1,5 +1,6 @@
 package com.edureminder.skytube.feature.browser
 
+import android.net.Uri
 import com.edureminder.skytube.core.designsystem.QtIconButton
 import com.edureminder.skytube.core.designsystem.icon.QtIcons
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.edureminder.skytube.core.model.BUILT_IN_YOUTUBE_URL
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,13 +51,28 @@ import com.edureminder.skytube.core.ui.brandFor
 import com.edureminder.skytube.core.designsystem.QtTopBar
 import com.edureminder.skytube.core.ui.ConfirmDialog
 import com.edureminder.skytube.core.ui.EmptyBox
+import coil3.compose.AsyncImage
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 fun SiteIcon(name: String, url: String = name) {
-    BrandTile(if (brandFor(name) != null) name else url, size = 46.dp, label = name)
+    if (name in ADULT_SITE_NAMES) {
+        var failed by remember(url) { mutableStateOf(false) }
+        if (!failed) {
+            AsyncImage(
+                model = officialFavicon(url), contentDescription = "$name official logo", contentScale = ContentScale.Crop,
+                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)), onError = { failed = true },
+            )
+        } else BrandTile(url, size = 46.dp, label = name)
+    } else BrandTile(if (brandFor(name) != null) name else url, size = 46.dp, label = name)
+}
+
+/** The site's own favicon is the safest small official brand asset; fallback remains local and deterministic. */
+private fun officialFavicon(url: String): String {
+    val host = Uri.parse(url).host?.removePrefix("www.") ?: return url
+    return "https://$host/favicon.ico"
 }
 
 @Composable
