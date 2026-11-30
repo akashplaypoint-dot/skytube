@@ -114,13 +114,14 @@ class HomeActions(
     val openLocalPlaylist: (Long) -> Unit = {},
 )
 
-// YouTube is the landing page: the home screen opens directly on the video feed, like YouTube.
-private val tabs = listOf("YouTube", "Search", "Music", "More")
+// YouTube and Music remain available as pages, but are intentionally omitted from the top row.
+private val pages = listOf("YouTube", "Search", "Music", "More")
+private val tabs = listOf("Search", "More")
 
 @Composable
 fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
     val vm = koinViewModel<HomeViewModel>()
-    val pager = rememberPagerState { tabs.size }
+    val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val sheet = koinInject<DownloadSheetController>()
 
@@ -138,11 +139,17 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
         }
     }
 
+    val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
+    val topRowPosition = when {
+        pagePosition <= 1f -> 0f
+        pagePosition >= 2f -> 1f
+        else -> pagePosition - 1f
+    }
     Column(modifier.fillMaxSize()) {
         com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
             HomeTabs(
-                position = pager.currentPage + pager.currentPageOffsetFraction,
-                onSelect = { i -> scope.launch { pager.animateScrollToPage(i) } },
+                position = topRowPosition,
+                onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 0) 1 else 3) } },
                 onSearch = { actions.openSearch("") },
             )
         }
