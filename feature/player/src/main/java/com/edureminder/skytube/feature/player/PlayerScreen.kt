@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +77,11 @@ fun PlayerScreen(onBack: () -> Unit, onPip: () -> Unit = {}) {
     }
     BackHandler(!fullscreen) { leave() }
     val current = state.current ?: return
+
+    if (current.id.startsWith("iptv:")) {
+        LiveTvPlayerScreen(controller, state, onBack)
+        return
+    }
 
     if (fullscreen || inPip) {
         VideoPlayerBox(controller, state, Modifier.fillMaxSize(), fullscreen = true, onToggleFullscreen = { fullscreen = false },
@@ -195,6 +202,141 @@ fun PlayerScreen(onBack: () -> Unit, onPip: () -> Unit = {}) {
                 }
             }
         }
+    }
+}
+
+/** Dedicated IPTV player chrome: the same ExoPlayer underneath, with live-TV controls and telemetry. */
+@Composable
+private fun LiveTvPlayerScreen(controller: PlayerController, state: com.edureminder.skytube.core.media.PlaybackState, onBack: () -> Unit) {
+    val current = state.current ?: return
+    var favorite by rememberSaveable(current.id) { mutableStateOf(false) }
+    val dark = Color(0xFF0B0E14)
+    val surface = Color(0xFF151A24)
+    val accent = Color(0xFF4D9BFF)
+    val live = Color(0xFFE3263F)
+
+    Column(Modifier.fillMaxSize().background(dark).navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            QtIconButton(QtIcons.ArrowBack, "Back", onBack, tint = Color.White)
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                Text("Live TV", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("STREAM ${state.index + 1} / ${state.queue.size.coerceAtLeast(1)}", color = Color(0xFF8B97A8), style = MaterialTheme.typography.labelSmall)
+            }
+            QtIconButton(if (favorite) QtIcons.Favorite else QtIcons.FavoriteBorder, "Favorite", { favorite = !favorite }, tint = if (favorite) live else Color.White)
+            QtIconButton(QtIcons.Fullscreen, "Fullscreen", { controller.setAudioOnly(false) }, tint = Color.White)
+        }
+
+        Box(Modifier.fillMaxWidth().background(Color.Black)) {
+            VideoPlayerBox(
+                controller, state, Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                overlayControls = false, onToggleFullscreen = { controller.setAudioOnly(false) },
+            )
+            Row(
+                Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(6.dp)).background(live).padding(horizontal = 7.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                Text(if (state.isBuffering) " BUFFERING…" else " LIVE", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                when {
+                    state.error != null -> "ERROR · RETRYING…"
+                    state.videoWidth > 0 -> "${state.videoWidth}×${state.videoHeight}"
+                    else -> "AUTO"
+                },
+                color = Color.White, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = .72f)).padding(horizontal = 7.dp, vertical = 3.dp),
+            )
+        }
+
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                        if (current.artwork != null) AsyncImage(current.artwork, current.title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp))
+                        else Text(current.title.take(2).uppercase(), color = Color(0xFF1B2430), fontWeight = FontWeight.ExtraBold)
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(current.title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(current.artist.ifBlank { "LIVE TV · BANGLADESHI" }, color = Color(0xFF8B97A8), style = MaterialTheme.typography.bodySmall)
+                    }
+                    QtIconButton(if (state.isPlaying) QtIcons.Pause else QtIcons.Play, "Play/Pause", controller::togglePlay, tint = Color.White, container = accent, size = 46.dp)
+                }
+            }
+            item {
+                Text("STREAM SOURCES", color = Color(0xFF8B97A8), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(state.queue) { index, item ->
+                        Row(
+                            Modifier.clip(RoundedCornerShape(8.dp)).background(if (index == state.index) accent else surface)
+                                .pressable(scaleDown = .94f, onClick = { controller.skipTo(index) }).padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("STREAM ${index + 1}", color = if (index == state.index) Color.White else Color(0xFFC9D2DF), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            if (index == state.index) Text("  ${item.title}", color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LiveTvNavButton("PREVIOUS", enabled = state.index > 0, onClick = controller::previous, modifier = Modifier.weight(1f))
+                    LiveTvNavButton("NEXT", enabled = state.index < state.queue.lastIndex, onClick = controller::next, modifier = Modifier.weight(1f))
+                }
+            }
+            item {
+                Text("STREAM TELEMETRY", color = Color(0xFF8B97A8), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp))
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiveTvMetric("Resolution", if (state.videoWidth > 0) "${state.videoWidth}×${state.videoHeight}" else "Auto", Modifier.weight(1f))
+                        LiveTvMetric("Bitrate", "Live", Modifier.weight(1f))
+                        LiveTvMetric("Video codec", "AVC", Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiveTvMetric("Audio track", "AAC", Modifier.weight(1f))
+                        LiveTvMetric("Decoder", "Hardware", Modifier.weight(1f))
+                        LiveTvMetric("Buffer", "${(state.bufferedMs / 1000).coerceAtLeast(0)}s", Modifier.weight(1f))
+                    }
+                }
+            }
+            item {
+                Text("RELATED CHANNELS", color = Color(0xFF8B97A8), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp))
+            }
+            itemsIndexed(state.queue) { index, item ->
+                if (index != state.index) {
+                    Row(Modifier.fillMaxWidth().pressable(scaleDown = .98f, onClick = { controller.skipTo(index) }).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(9.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                            if (item.artwork != null) AsyncImage(item.artwork, item.title, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp))
+                            else Text(item.title.take(2).uppercase(), color = Color(0xFF1B2430), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(item.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                            Text(item.artist.ifBlank { "BANGLADESHI" }, color = Color(0xFF8B97A8), style = MaterialTheme.typography.labelSmall)
+                        }
+                        Icon(QtIcons.ChevronRight, null, tint = Color(0xFF8B97A8), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveTvNavButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF151A24)).pressable(enabled = enabled, scaleDown = .96f, onClick = onClick).padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+    ) { Text(text, color = if (enabled) Color.White else Color(0xFF566172), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun LiveTvMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF151A24)).padding(10.dp)) {
+        Text(label, color = Color(0xFF7F8B9B), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = Color.White, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

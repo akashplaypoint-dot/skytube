@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +53,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.edureminder.skytube.core.common.IptvChannel
 import com.edureminder.skytube.core.common.IptvPlaylistParser
+import com.edureminder.skytube.core.designsystem.QtIconButton
+import com.edureminder.skytube.core.designsystem.icon.QtIcons
+import com.edureminder.skytube.core.designsystem.pressable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +65,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 private const val DEFAULT_PLAYLIST_URL = "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u"
+private val liveBackground = Color(0xFF0B0E14)
+private val liveSurface = Color(0xFF151A24)
+private val liveBorder = Color(0xFF252D3A)
+private val liveBlue = Color(0xFF4D9BFF)
+private val liveRed = Color(0xFFE3263F)
 
 internal data class LiveTvState(
     val channels: List<IptvChannel> = emptyList(),
@@ -110,108 +125,122 @@ internal fun LiveTvScreen(
     var playlistDraft by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
     var showPlaylistDialog by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
-    var selectedGroup by remember { mutableStateOf("All") }
-    var selectedIndex by remember { mutableIntStateOf(0) }
+    var showSearch by remember { mutableStateOf(false) }
+    var selectedFilter by remember { mutableStateOf("ALL") }
+    var favoriteOnly by remember { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
 
-    val groups = remember(state.channels) { listOf("All") + state.channels.map { it.group }.distinct().sorted() }
-    val visible = remember(state.channels, search, selectedGroup) {
-        state.channels.filter { channel ->
-            (selectedGroup == "All" || channel.group == selectedGroup) &&
-                (search.isBlank() || channel.name.contains(search, true) || channel.group.contains(search, true))
-        }
+    LaunchedEffect(Unit) { vm.load(DEFAULT_PLAYLIST_URL) }
+
+    val filters = remember(state.channels) {
+        listOf("ALL", "24/7 LIVE", "REQUEST") + state.channels
+            .map { categoryOf(it.group) }
+            .filter { it != "OTHER" }
+            .distinct()
+            .sorted()
     }
-    val safeIndex = selectedIndex.coerceIn(0, (visible.size - 1).coerceAtLeast(0))
-    val selected = visible.getOrNull(safeIndex)
+    val visible = state.channels.filter { channel ->
+        val category = categoryOf(channel.group)
+        val matchesFilter = selectedFilter == "ALL" ||
+            (selectedFilter == "24/7 LIVE" && channel.url.isNotBlank()) ||
+            (selectedFilter == "REQUEST" && channel.group.contains("request", true)) ||
+            category == selectedFilter
+        val matchesSearch = search.isBlank() || channel.name.contains(search, true) || channel.group.contains(search, true)
+        val matchesFavorite = !favoriteOnly || channel.url in favorites
+        matchesFilter && matchesSearch && matchesFavorite
+    }
 
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(Modifier.fillMaxSize().background(liveBackground)) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
-            Text("Live TV", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            if (state.loadedUrl != null) {
-                OutlinedButton(onClick = { vm.load(playlistUrl) }, enabled = !state.loading) { Text("Refresh") }
+            QtIconButton(QtIcons.ArrowBack, "Back", onBack, tint = Color.White)
+            Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+                Text("SkyTube", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text("LIVE NETWORK", color = Color(0xFF8A95A6), style = MaterialTheme.typography.labelSmall)
             }
+            Box(contentAlignment = Alignment.TopEnd) {
+                QtIconButton(QtIcons.Notifications, "Notifications", {}, tint = Color.White)
+                Box(Modifier.padding(top = 8.dp, end = 8.dp).size(7.dp).clip(CircleShape).background(liveRed))
+            }
+            QtIconButton(QtIcons.Star, "Favorites", { favoriteOnly = !favoriteOnly }, tint = if (favoriteOnly) Color(0xFFFFC857) else Color.White)
+            QtIconButton(QtIcons.Refresh, "Refresh", { vm.load(playlistUrl) }, enabled = !state.loading, tint = Color.White)
+            QtIconButton(QtIcons.Search, "Search", { showSearch = !showSearch }, tint = Color.White)
         }
 
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Playlist", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    if (state.loadedUrl != null) Text("${state.channels.size} channels", style = MaterialTheme.typography.labelMedium)
-                }
-                Text(
-                    state.loadedUrl ?: "No playlist loaded yet",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Button(
-                    onClick = {
-                        playlistDraft = playlistUrl
-                        showPlaylistDialog = true
-                    },
-                    enabled = !state.loading,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (state.loadedUrl == null) "Add playlist" else "Add or replace playlist") }
-            }
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF1B2533)).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("●", color = liveRed, fontWeight = FontWeight.Bold)
+            Text("  Live channels updated from your playlist", color = Color(0xFFC7D0DD), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text("LIVE", color = Color(0xFFFF6B79), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
 
-        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        if (state.channels.isNotEmpty()) {
+        if (showSearch) {
             OutlinedTextField(
                 value = search,
-                onValueChange = {
-                    search = it
-                    selectedIndex = 0
-                },
-                modifier = Modifier.fillMaxWidth(),
+                onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 singleLine = true,
-                label = { Text("Search channels") },
+                label = { Text("Search channels", color = Color(0xFF9AA5B5)) },
             )
-            LazyRow(contentPadding = PaddingValues(vertical = 2.dp)) {
-                items(groups) { group ->
-                    FilterChip(
-                        selected = selectedGroup == group,
-                        onClick = {
-                            selectedGroup = group
-                            selectedIndex = 0
-                        },
-                        label = { Text(group, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        modifier = Modifier.padding(end = 6.dp),
+        }
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = { playlistDraft = playlistUrl; showPlaylistDialog = true },
+                enabled = !state.loading,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            ) { Text("Source: Database 1", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Spacer(Modifier.width(8.dp))
+            Text("${state.channels.size} Channels", color = liveBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(filters, key = { it }) { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = { Text(filter, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                )
+            }
+        }
+
+        if (state.loading && state.channels.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = liveBlue) }
+        } else if (state.error != null && state.channels.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(QtIcons.Error, null, tint = liveRed, modifier = Modifier.size(34.dp))
+                Text(state.error.orEmpty(), color = Color(0xFFE4E8EF), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                Button(onClick = { vm.load(playlistUrl) }, modifier = Modifier.padding(top = 16.dp)) { Text("Retry") }
+            }
+        } else if (visible.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No matching channels", color = Color(0xFF9AA5B5)) }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(108.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(visible, key = { it.url }) { channel ->
+                    val isFavorite = channel.url in favorites
+                    ChannelGridCard(
+                        channel = channel,
+                        favorite = isFavorite,
+                        onFavorite = { favorites = if (isFavorite) favorites - channel.url else favorites + channel.url },
+                        onPlay = { onPlay(visible, visible.indexOf(channel)) },
                     )
                 }
             }
-        }
-
-        if (selected != null) {
-            ChannelBrowserCard(
-                channel = selected,
-                position = safeIndex + 1,
-                total = visible.size,
-                onPrevious = { selectedIndex = (safeIndex - 1).coerceAtLeast(0) },
-                onNext = { selectedIndex = (safeIndex + 1).coerceAtMost(visible.lastIndex) },
-                onPlay = { onPlay(visible, safeIndex) },
-                canGoPrevious = safeIndex > 0,
-                canGoNext = safeIndex < visible.lastIndex,
-            )
-        } else if (state.channels.isNotEmpty()) {
-            Text("No matching channels.", modifier = Modifier.fillMaxWidth().padding(24.dp), textAlign = TextAlign.Center)
-        } else {
-            Spacer(Modifier.weight(1f))
-            Text(
-                "Add a playlist to browse live channels one by one.",
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.weight(1f))
         }
     }
 
@@ -219,83 +248,72 @@ internal fun LiveTvScreen(
         val validUrl = playlistDraft.trim().startsWith("http://") || playlistDraft.trim().startsWith("https://")
         AlertDialog(
             onDismissRequest = { if (!state.loading) showPlaylistDialog = false },
-            title = { Text("Add playlist") },
+            title = { Text("Change source") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Paste an M3U or M3U8 playlist URL. A new playlist will replace the current channel list.")
+                    Text("Paste an M3U or M3U8 playlist URL.")
                     OutlinedTextField(
                         value = playlistDraft,
                         onValueChange = { playlistDraft = it },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         label = { Text("Playlist URL") },
-                        placeholder = { Text("https://example.com/playlist.m3u") },
                         isError = playlistDraft.isNotBlank() && !validUrl,
-                        supportingText = if (playlistDraft.isNotBlank() && !validUrl) {
-                            { Text("URL must start with http:// or https://") }
-                        } else null,
                     )
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        playlistUrl = playlistDraft.trim()
-                        selectedIndex = 0
-                        showPlaylistDialog = false
-                        vm.load(playlistUrl)
-                    },
+                    onClick = { playlistUrl = playlistDraft.trim(); showPlaylistDialog = false; vm.load(playlistUrl) },
                     enabled = validUrl && !state.loading,
-                ) {
-                    if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Load playlist")
-                }
+                ) { if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Load source") }
             },
-            dismissButton = {
-                TextButton(onClick = { showPlaylistDialog = false }, enabled = !state.loading) { Text("Cancel") }
-            },
+            dismissButton = { TextButton(onClick = { showPlaylistDialog = false }, enabled = !state.loading) { Text("Cancel") } },
         )
     }
 }
 
 @Composable
-private fun ChannelBrowserCard(
+private fun ChannelGridCard(
     channel: IptvChannel,
-    position: Int,
-    total: Int,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
+    favorite: Boolean,
+    onFavorite: () -> Unit,
     onPlay: () -> Unit,
-    canGoPrevious: Boolean,
-    canGoNext: Boolean,
 ) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-        Column(
-            Modifier.fillMaxWidth().padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("CHANNEL $position / $total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            if (channel.logo != null) {
-                AsyncImage(
-                    model = channel.logo,
-                    contentDescription = channel.name,
-                    modifier = Modifier.size(128.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    Modifier.size(128.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) { Text("TV", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(liveSurface)
+            .pressable(scaleDown = 0.97f, onClick = onPlay).padding(7.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)) {
+            Box(Modifier.align(Alignment.TopStart).padding(3.dp).size(25.dp).clip(CircleShape).background(Color(0xFFF1F4F8))) {
+                IconButton(onClick = onFavorite, modifier = Modifier.size(25.dp)) {
+                    Icon(if (favorite) QtIcons.Favorite else QtIcons.FavoriteBorder, "Favorite", tint = if (favorite) liveRed else Color(0xFF606B79), modifier = Modifier.size(15.dp))
+                }
             }
-            Text(channel.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(channel.group, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text("Play channel") }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(onClick = onPrevious, enabled = canGoPrevious) { Text("‹ Previous") }
-                OutlinedButton(onClick = onNext, enabled = canGoNext) { Text("Next ›") }
+            Box(Modifier.align(Alignment.TopEnd).padding(5.dp).clip(RoundedCornerShape(5.dp)).background(liveRed).padding(horizontal = 5.dp, vertical = 2.dp)) {
+                Text("LIVE", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            }
+            if (channel.logo != null) {
+                AsyncImage(channel.logo, channel.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(18.dp))
+            } else {
+                Text(channel.name.take(2).uppercase(), color = Color(0xFF1B2430), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.Center))
             }
         }
+        Text(channel.name, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, horizontal = 2.dp))
+        Text(categoryOf(channel.group), color = Color(0xFF8A95A6), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, bottom = 3.dp))
+    }
+}
+
+private fun categoryOf(group: String): String {
+    val value = group.trim().uppercase()
+    return when {
+        value.contains("BANGLA") || value.contains("BD") || value.contains("BANGLADESH") -> "BANGLADESHI"
+        value.contains("MOVIE") || value.contains("CINEMA") -> "MOVIE"
+        value.contains("NEWS") -> "NEWS"
+        value.contains("KIDS") || value.contains("CHILD") -> "KIDS"
+        value.contains("SPORT") -> "SPORTS"
+        value.contains("RELIG") -> "RELIGIOUS"
+        value.isBlank() -> "OTHER"
+        else -> value.take(15)
     }
 }
