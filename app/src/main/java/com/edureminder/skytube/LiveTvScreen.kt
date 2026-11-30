@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,6 +107,8 @@ internal fun LiveTvScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     var playlistUrl by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
+    var playlistDraft by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
+    var showPlaylistDialog by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf("All") }
     var selectedIndex by remember { mutableIntStateOf(0) }
@@ -140,25 +144,21 @@ internal fun LiveTvScreen(
                     Text("Playlist", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (state.loadedUrl != null) Text("${state.channels.size} channels", style = MaterialTheme.typography.labelMedium)
                 }
-                OutlinedTextField(
-                    value = playlistUrl,
-                    onValueChange = { playlistUrl = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Add or replace M3U/M3U8 playlist") },
-                    placeholder = { Text("https://example.com/playlist.m3u") },
+                Text(
+                    state.loadedUrl ?: "No playlist loaded yet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Button(
                     onClick = {
-                        selectedIndex = 0
-                        vm.load(playlistUrl)
+                        playlistDraft = playlistUrl
+                        showPlaylistDialog = true
                     },
                     enabled = !state.loading,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(if (state.loadedUrl == null) "Load playlist" else "Load new playlist")
-                }
+                ) { Text(if (state.loadedUrl == null) "Add playlist" else "Add or replace playlist") }
             }
         }
 
@@ -213,6 +213,48 @@ internal fun LiveTvScreen(
             )
             Spacer(Modifier.weight(1f))
         }
+    }
+
+    if (showPlaylistDialog) {
+        val validUrl = playlistDraft.trim().startsWith("http://") || playlistDraft.trim().startsWith("https://")
+        AlertDialog(
+            onDismissRequest = { if (!state.loading) showPlaylistDialog = false },
+            title = { Text("Add playlist") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Paste an M3U or M3U8 playlist URL. A new playlist will replace the current channel list.")
+                    OutlinedTextField(
+                        value = playlistDraft,
+                        onValueChange = { playlistDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Playlist URL") },
+                        placeholder = { Text("https://example.com/playlist.m3u") },
+                        isError = playlistDraft.isNotBlank() && !validUrl,
+                        supportingText = if (playlistDraft.isNotBlank() && !validUrl) {
+                            { Text("URL must start with http:// or https://") }
+                        } else null,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        playlistUrl = playlistDraft.trim()
+                        selectedIndex = 0
+                        showPlaylistDialog = false
+                        vm.load(playlistUrl)
+                    },
+                    enabled = validUrl && !state.loading,
+                ) {
+                    if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("Load playlist")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPlaylistDialog = false }, enabled = !state.loading) { Text("Cancel") }
+            },
+        )
     }
 }
 
