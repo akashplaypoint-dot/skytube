@@ -303,7 +303,7 @@ private fun DiscoverTab(
                     if (isMobilePlatform) {
                         FeatureTile("Share to download", "From YouTube, Facebook, TikTok…", QtIcons.Share, Color(0xFF2FCB7A), Modifier) { actions.openHowTo("YOUTUBE") }
                         FeatureTile("Browse any site", "Videos are detected automatically", QtIcons.Public, Color(0xFF4C8DFF), Modifier, actions.openSites)
-                        FeatureTile("Private vault", "Hide files behind a PIN", QtIcons.Lock, Color(0xFFFF5C93), Modifier, actions.openVault)
+                        FeatureTile("Hidden", "Protect private files", QtIcons.Lock, Color(0xFFFF5C93), Modifier, actions.openVault)
                         FeatureTile("WhatsApp status", "Save statuses you've viewed", QtIcons.Downloading, Color(0xFF25D366), Modifier) { actions.openHowTo("WHATSAPP") }
                         FeatureTile("Watch history", "Pick up where you left off", QtIcons.History, Color(0xFF9B6BFF), Modifier, actions.openWatchHistory)
                     } else {

@@ -43,6 +43,25 @@ class RecycleBinViewModel(private val library: LibraryRepository) : ViewModel() 
 
 private typealias PinHash = com.edureminder.skytube.core.common.PinHash
 
+enum class HiddenAuthMethod(val label: String) {
+    PIN("6-digit password"), PATTERN("Pattern"), BIOMETRIC("Fingerprint / face"), MATH("Math puzzle"),
+}
+
+data class HiddenProtection(val method: HiddenAuthMethod, val question: String? = null, val credential: String? = null)
+
+private fun decodeProtection(stored: String?): HiddenProtection? {
+    if (stored == null) return null
+    val parts = stored.split('|', limit = 3)
+    val method = runCatching { HiddenAuthMethod.valueOf(parts.first()) }.getOrNull()
+        ?: return HiddenProtection(HiddenAuthMethod.PIN, credential = stored)
+    return if (method == HiddenAuthMethod.MATH) {
+        HiddenProtection(method, parts.getOrNull(1), parts.getOrNull(2))
+    } else HiddenProtection(method, credential = parts.getOrNull(1))
+}
+
+private fun encodeProtection(method: HiddenAuthMethod, credential: String, question: String? = null): String =
+    if (method == HiddenAuthMethod.MATH) "${method.name}|${question.orEmpty()}|$credential" else "${method.name}|$credential"
+
 class VaultViewModel(
     private val library: LibraryRepository,
     private val settings: SettingsRepository,
@@ -51,16 +70,27 @@ class VaultViewModel(
     val items = library.downloads.map { l -> l.filter { it.inVault && it.status == DownloadStatus.COMPLETED } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val pin = settings.settings.map { it.vaultPin }.stateIn(viewModelScope, SharingStarted.Eagerly, "loading")
+    val protection = settings.settings.map { decodeProtection(it.vaultPin) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val _unlocked = MutableStateFlow(false)
     val unlocked: StateFlow<Boolean> = _unlocked
 
-    fun setPin(p: String) = viewModelScope.launch { settings.update { it.copy(vaultPin = PinHash.hash(p)) }; _unlocked.value = true }
-    fun tryUnlock(p: String): Boolean = PinHash.matches(p, pin.value).also { ok ->
-        if (!ok) return@also
+    fun setProtection(method: HiddenAuthMethod, value: String, question: String? = null) = viewModelScope.launch {
+        settings.update { it.copy(vaultPin = encodeProtection(method, PinHash.hash(value), question)) }
         _unlocked.value = true
-        // A PIN saved before hashing is converted now that it's known.
-        if (!PinHash.isHashed(pin.value.orEmpty())) viewModelScope.launch { settings.update { it.copy(vaultPin = PinHash.hash(p)) } }
     }
+    fun setPin(p: String) = setProtection(HiddenAuthMethod.PIN, p)
+    fun tryUnlock(value: String): Boolean {
+        val saved = decodeProtection(pin.value) ?: return false
+        val ok = PinHash.matches(value, saved.credential)
+        if (ok) {
+            _unlocked.value = true
+            if (!PinHash.isHashed(saved.credential.orEmpty())) viewModelScope.launch {
+                settings.update { it.copy(vaultPin = encodeProtection(saved.method, PinHash.hash(value), saved.question)) }
+            }
+        }
+        return ok
+    }
+    fun unlockBiometric() { _unlocked.value = true }
     fun lock() { _unlocked.value = false }
     fun unlockItems(ids: List<Long>) = viewModelScope.launch { library.setVault(ids, false) }
     fun delete(ids: List<Long>) = viewModelScope.launch { library.moveToTrash(ids) }
@@ -255,4 +285,3 @@ class StorageCleanViewModel(
 
     private fun dirSize(f: File): Long = if (f.isFile) f.length() else f.listFiles()?.sumOf { dirSize(it) } ?: 0
 }
-

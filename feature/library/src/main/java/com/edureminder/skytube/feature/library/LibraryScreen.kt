@@ -124,9 +124,9 @@ fun LibraryScreen(
                     Text("${s.size} selected", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 6.dp))
                     QtIconButton(QtIcons.SelectAll, "Select all", { selection = if (s.size == ui.done.size) emptySet() else ui.done.map { it.id }.toSet() })
                     QtIconButton(QtIcons.Share, "Share", { FileActions.share(context, ui.done.filter { it.id in s }) }, enabled = s.isNotEmpty())
-                    QtIconButton(QtIcons.Lock, "Vault", {
+                    QtIconButton(QtIcons.Lock, "Hidden", {
                         vm.toVault(s.toList()); selection = null
-                        Toast.makeText(context, "Moved to vault", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Moved to Hidden", Toast.LENGTH_SHORT).show()
                     }, enabled = s.isNotEmpty())
                     QtIconButton(QtIcons.Delete, "Delete", { confirmDelete = s.toList() }, enabled = s.isNotEmpty(), tint = MaterialTheme.colorScheme.error)
                 }
@@ -216,7 +216,7 @@ fun LibraryScreen(
         ItemMenu(
             task,
             onDismiss = { menuFor = null },
-            onVault = { vm.toVault(listOf(task.id)); Toast.makeText(context, "Moved to vault", Toast.LENGTH_SHORT).show() },
+            onVault = { vm.toVault(listOf(task.id)); Toast.makeText(context, "Moved to Hidden", Toast.LENGTH_SHORT).show() },
             onConvert = {
                 Toast.makeText(context, "Converting…", Toast.LENGTH_SHORT).show()
                 vm.convertToAudio(task) { ok -> Toast.makeText(context, if (ok) "Saved as audio" else "Conversion failed", Toast.LENGTH_SHORT).show() }
@@ -406,7 +406,7 @@ private fun ItemMenu(
         }
         HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
         fun go(a: () -> Unit) = { a(); onDismiss() }
-        MenuRow(QtIcons.Lock, "Lock into Vault", Color(0xFFFF5C93), go(onVault))
+        MenuRow(QtIcons.Lock, "Move to Hidden", Color(0xFFFF5C93), go(onVault))
         if (task.type == ContentType.VIDEO) {
             MenuRow(QtIcons.Headphones, "Play as audio", Color(0xFF9B7BFF), go(onListen))
             MenuRow(QtIcons.AudioFile, "Convert to audio", Color(0xFFFF8A3D), go(onConvert))

@@ -142,7 +142,7 @@ fun SettingsScreen(actions: SettingsActions) {
                 RowDivider()
                 NavRow(BrandIcons.WhatsApp, "WhatsApp status saver", tint = Color(0xFF25D366), onClick = actions.statusSaver)
                 RowDivider()
-                NavRow(QtIcons.Lock, "Vault", "Hide private files behind a PIN", tint = Pink, onClick = actions.vault)
+                NavRow(QtIcons.Lock, "Hidden", "PIN, pattern, fingerprint/face or math puzzle", tint = Pink, onClick = actions.vault)
             }
         }
         item { GroupLabel("Phone clean") }
