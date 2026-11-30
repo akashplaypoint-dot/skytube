@@ -181,8 +181,7 @@ fun SettingsScreen(actions: SettingsActions) {
         item {
             QtCard {
                 NavRow(QtIcons.Feedback, "Feedback", tint = Orange) {
-                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-                        .putExtra(Intent.EXTRA_SUBJECT, "SkyTube feedback"), "Send feedback"))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/skytubeofficials")))
                 }
                 RowDivider()
                 NavRow(QtIcons.Share, "Share SkyTube", tint = Green) {
