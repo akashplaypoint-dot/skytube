@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/skytube_logo"
-    android:gravity="fill" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,18 A36,36 0,1 0,54 90 A36,36 0,1 0,54 18" />
+    <path
+        android:fillColor="#FFFF1744"
+        android:pathData="M46,35 L46,56 L63,46 Z" />
+    <path
+        android:fillColor="#FFFF1744"
+        android:pathData="M52,60 L52,73 L45,73 L54,83 L63,73 L56,73 L56,60 Z" />
+</vector>
