@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import com.edureminder.skytube.core.designsystem.rememberHideOnScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -322,22 +323,7 @@ private fun Results(
             ui.loading -> Box(Modifier.padding(top = top)) { FeedSkeleton() }
             ui.error != null -> ErrorBox(ui.error, onRetry, Modifier.fillMaxSize().padding(top = top))
             ui.items.isEmpty() -> EmptyBox("No results", "Try different keywords", Modifier.fillMaxSize().padding(top = top))
-            ui.filter == SearchFilter.SHORTS -> {
-                val grid = rememberLazyGridState()
-                LaunchedEffect(grid) {
-                    snapshotFlow { grid.layoutInfo.let { it.visibleItemsInfo.lastOrNull()?.index ?: 0 >= it.totalItemsCount - 6 } }
-                        .distinctUntilChanged().collect { if (it) onMore() }
-                }
-                // Two Shorts side by side on phones; more columns as the window widens (each stays ~170–240dp wide).
-                LazyVerticalGrid(
-                    GridCells.Adaptive(170.dp), state = grid,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 6.dp, bottom = bottom),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(ui.items, key = { it.url }) { ShortTile(it, onClick = { actions.openItem(it) }, onDownload = { onDownload(it) }) }
-                    if (ui.loadingMore) item(span = { GridItemSpan(maxLineSpan) }) { FooterLoading() }
-                }
-            }
+            ui.filter == SearchFilter.SHORTS -> ShortsFeed(ui, actions, onDownload, top, bottom, onMore)
             else -> {
                 val state = rememberLazyGridState()
                 state.OnNearEnd { onMore() }
@@ -355,6 +341,65 @@ private fun Results(
                     if (ui.loadingMore) item(span = { GridItemSpan(maxLineSpan) }) { FooterLoading() }
                 }
             }
+        }
+    }
+}
+
+/** A YouTube Shorts-style feed: one tall video per viewport with snap scrolling. */
+@Composable
+private fun ShortsFeed(
+    ui: YtSearchUi,
+    actions: HomeActions,
+    onDownload: (MediaItem) -> Unit,
+    top: Dp,
+    bottom: Dp,
+    onMore: () -> Unit,
+) {
+    val state = rememberLazyListState()
+    val fling = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state)
+    LaunchedEffect(state, ui.items.size) {
+        snapshotFlow { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 >= ui.items.lastIndex - 2 }
+            .distinctUntilChanged().collect { if (it) onMore() }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val itemHeight = (maxHeight - top - bottom).coerceAtLeast(240.dp)
+        LazyColumn(
+            state = state,
+            flingBehavior = fling,
+            contentPadding = PaddingValues(top = top, bottom = bottom),
+        ) {
+            items(ui.items, key = { it.url }) { item ->
+                ShortsFeedCard(
+                    item, Modifier.fillMaxWidth().height(itemHeight),
+                    onClick = { actions.openItem(item) }, onDownload = { onDownload(item) },
+                )
+            }
+            if (ui.loadingMore) item { FooterLoading() }
+        }
+    }
+}
+
+@Composable
+private fun ShortsFeedCard(item: MediaItem, modifier: Modifier, onClick: () -> Unit, onDownload: () -> Unit) {
+    Box(
+        modifier.clip(RoundedCornerShape(24.dp)).background(Color.Black)
+            .pressable(scaleDown = 0.99f, role = null, onClick = onClick),
+    ) {
+        Thumbnail(item.thumbnail, Modifier.fillMaxSize(), corner = 24) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f))))
+            Text("Shorts", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.align(Alignment.TopStart).padding(16.dp))
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp).fillMaxWidth(0.82f)) {
+                Text(item.title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text("@${item.uploader}", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+            }
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Color.Black.copy(alpha = 0.55f)).pressable(scaleDown = 0.85f, onClick = onDownload),
+                contentAlignment = Alignment.Center,
+            ) { Icon(QtIcons.Download, "Download Short", tint = Color.White, modifier = Modifier.size(22.dp)) }
         }
     }
 }

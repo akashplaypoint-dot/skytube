@@ -229,6 +229,9 @@ fun AppNavHost(nav: NavHostController) {
                         openChannel = { nav.navigate(ChannelRoute(it)) },
                         openHowTo = { nav.navigate(HowToRoute(it)) },
                         openSites = { nav.navigate(SitesRoute) },
+                        openShorts = {
+                            HomeTabs.searchYouTube("shorts", com.edureminder.skytube.core.model.SearchFilter.SHORTS)
+                        },
                         openLibrary = {
                             nav.navigate(LibraryRoute) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -237,7 +240,6 @@ fun AppNavHost(nav: NavHostController) {
                             }
                         },
                         openVault = { nav.navigate(VaultRoute) },
-                        openGames = { nav.navigate(GamesRoute) },
                         openLiveTv = { nav.navigate(LiveTvRoute) },
                         openBulk = { nav.navigate(BulkRoute()) },
                         openSubscriptions = { nav.navigate(SubscriptionsRoute) },

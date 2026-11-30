@@ -105,8 +105,8 @@ class HomeActions(
     val openSites: () -> Unit,
     val openLibrary: () -> Unit = {},
     val openVault: () -> Unit = {},
-    /** All our games (See all on the games row). */
-    val openGames: () -> Unit = {},
+    /** Opens the YouTube Shorts feed. */
+    val openShorts: () -> Unit = {},
     val openLiveTv: () -> Unit = {},
     val openBulk: () -> Unit = {},
     val openSubscriptions: () -> Unit = {},
@@ -213,9 +213,7 @@ private fun DiscoverTab(
     val ex = LocalQtExtras.current
     val sheet = koinInject<DownloadSheetController>()
     val feed by vm.feed.collectAsStateWithLifecycle()
-    val games by vm.games.collectAsStateWithLifecycle()
     val showTrending by vm.showTrending.collectAsStateWithLifecycle()
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshGames(); onPauseOrDispose { } }
     var clip by remember { mutableStateOf<String?>(null) }
     // Android 10+ only lets an app read the clipboard while its window has focus, which comes after
     // ON_RESUME, so read it whenever focus arrives (coming back from another app included).
@@ -288,17 +286,12 @@ private fun DiscoverTab(
                         }
                     }
                     Spacer(Modifier.height(22.dp))
-                    QuickSites(actions, onYouTube = onSeeTrending)
+                    QuickSites(actions, onYouTube = onSeeTrending, onShorts = actions.openShorts)
                 }
             }
             if (showTrending && (feed.items.isNotEmpty() || feed.loading)) item(key = "trending") {
                 DiscoverHeader("Recommended for you", QtIcons.TrendingUp, onSeeTrending)
                 TrendingCarousel(feed.items.take(12), loading = feed.items.isEmpty(), onOpen = actions.openItem, onDownload = onDownload)
-            }
-            // Our own games where the music row was (Remote Config; see docs/PROMO_GAMES.md).
-            if (games.games.isNotEmpty()) item(key = "games") {
-                DiscoverHeader(games.title, QtIcons.Apps, actions.openGames)
-                GamesRow(games.games)
             }
             item(key = "features") {
                 DiscoverHeader("Do more with SkyTube", QtIcons.Bolt, null)
@@ -426,10 +419,19 @@ private fun EqualHeightGrid(modifier: Modifier, gap: androidx.compose.ui.unit.Dp
 }
 
 @Composable
-private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit) {
+private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit, onShorts: () -> Unit) {
     val sites = listOf("YouTube" to "https://m.youtube.com/", "Instagram" to "https://www.instagram.com/",
         "Facebook" to "https://m.facebook.com/", "TikTok" to "https://www.tiktok.com/")
     Row(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable(scaleDown = 0.9f, onClick = onShorts).padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFFE62117)), contentAlignment = Alignment.Center) {
+                Icon(QtIcons.PlayCircle, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Text("Shorts", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+        }
         sites.forEach { (name, url) ->
             Column(
                 // YouTube is the app's own YouTube tab; the others open their websites.
