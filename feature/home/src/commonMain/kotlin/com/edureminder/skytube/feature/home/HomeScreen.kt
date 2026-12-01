@@ -105,8 +105,6 @@ class HomeActions(
     val openSites: () -> Unit,
     val openLibrary: () -> Unit = {},
     val openVault: () -> Unit = {},
-    /** Opens the YouTube Shorts feed. */
-    val openShorts: () -> Unit = {},
     val openLiveTv: () -> Unit = {},
     val openBulk: () -> Unit = {},
     val openSubscriptions: () -> Unit = {},
@@ -297,8 +295,7 @@ private fun DiscoverTab(
                         }
                     }
                     Spacer(Modifier.height(22.dp))
-                    QuickSites(actions, onYouTube = onSeeTrending, onShorts = actions.openShorts)
-                    SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) }, modifier = Modifier.padding(top = 14.dp))
+                    QuickSites(actions, onYouTube = onSeeTrending)
                 }
             }
             if (showTrending && (feed.items.isNotEmpty() || feed.loading)) item(key = "trending") {
@@ -414,19 +411,10 @@ private fun EqualHeightGrid(modifier: Modifier, gap: androidx.compose.ui.unit.Dp
 }
 
 @Composable
-private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit, onShorts: () -> Unit) {
+private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit) {
     val sites = listOf("YouTube" to "https://m.youtube.com/", "Instagram" to "https://www.instagram.com/",
         "Facebook" to "https://m.facebook.com/", "TikTok" to "https://www.tiktok.com/")
     Row(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable(scaleDown = 0.9f, onClick = onShorts).padding(vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFFE62117)), contentAlignment = Alignment.Center) {
-                Icon(QtIcons.PlayCircle, null, tint = Color.White, modifier = Modifier.size(30.dp))
-            }
-            Text("Shorts", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
-        }
         sites.forEach { (name, url) ->
             Column(
                 // YouTube is the app's own YouTube tab; the others open their websites.

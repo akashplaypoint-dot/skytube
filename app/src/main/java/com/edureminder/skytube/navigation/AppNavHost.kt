@@ -237,7 +237,6 @@ fun AppNavHost(nav: NavHostController) {
                         openChannel = { nav.navigate(ChannelRoute(it)) },
                         openHowTo = { nav.navigate(HowToRoute(it)) },
                         openSites = { nav.navigate(SitesRoute) },
-                        openShorts = { HomeTabs.openShorts() },
                         openLibrary = {
                             nav.navigate(LibraryRoute) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
