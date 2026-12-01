@@ -46,6 +46,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.graphicsLayer
 import com.edureminder.skytube.core.designsystem.shimmer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -153,12 +156,42 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
                 onSearch = { actions.openSearch("") },
             )
         }
+        SiteShortcutRow(onOpen = actions.openUrl)
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
             when (page) {
                 0 -> YouTubeTab(actions, onDownload = sheet::open, feedChips = { FeedChips(vm) }) { top -> FeedList(vm, actions, onDownload = sheet::open, top = top) }
                 1 -> DiscoverTab(vm, actions, onDownload = sheet::open, onSeeTrending = { scope.launch { pager.animateScrollToPage(0) } }, onSeeMusic = { scope.launch { pager.animateScrollToPage(2) } })
                 2 -> MusicHome(actions, onDownload = sheet::open)
                 else -> MoreTab(actions)
+            }
+        }
+    }
+}
+
+private data class HomeSiteShortcut(val name: String, val url: String)
+
+/** Small, logo-only shortcuts stay under the home tabs while the feed remains the main focus. */
+@Composable
+private fun SiteShortcutRow(onOpen: (String) -> Unit) {
+    val sites = listOf(
+        HomeSiteShortcut("YouTube", com.edureminder.skytube.core.model.BUILT_IN_YOUTUBE_URL),
+        HomeSiteShortcut("Facebook", "https://m.facebook.com/"),
+        HomeSiteShortcut("Instagram", "https://www.instagram.com/"),
+        HomeSiteShortcut("TikTok", "https://www.tiktok.com/"),
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        sites.forEach { site ->
+            Box(
+                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp))
+                    .semantics { contentDescription = site.name }
+                    .clickable(role = Role.Button, onClickLabel = "Open ${site.name}") { onOpen(site.url) },
+                contentAlignment = Alignment.Center,
+            ) {
+                BrandTile(site.name, size = 34.dp, label = site.name)
             }
         }
     }
