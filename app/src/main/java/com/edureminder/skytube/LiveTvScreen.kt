@@ -1,5 +1,6 @@
 package com.edureminder.skytube
 
+import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,7 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -77,12 +79,36 @@ internal data class LiveTvState(
     val loading: Boolean = false,
     val error: String? = null,
     val loadedUrl: String? = null,
+    val favoriteUrls: Set<String> = emptySet(),
+    val recentUrls: List<String> = emptyList(),
 )
 
-internal class LiveTvViewModel : ViewModel() {
+internal class LiveTvViewModel(application: Application) : AndroidViewModel(application) {
     private val client = OkHttpClient()
-    private val _state = MutableStateFlow(LiveTvState())
+    private val prefs = application.getSharedPreferences("live_tv", 0)
+    private val _state = MutableStateFlow(
+        LiveTvState(
+            favoriteUrls = prefs.getStringSet("favorites", emptySet()).orEmpty(),
+            recentUrls = prefs.getString("recent", "").orEmpty().split('|').filter { it.isNotBlank() },
+        ),
+    )
     val state: StateFlow<LiveTvState> = _state.asStateFlow()
+
+    fun toggleFavorite(channel: IptvChannel) {
+        val favorites = _state.value.favoriteUrls.toMutableSet()
+        if (!favorites.add(channel.url)) favorites.remove(channel.url)
+        prefs.edit().putStringSet("favorites", favorites).apply()
+        _state.value = _state.value.copy(favoriteUrls = favorites)
+    }
+
+    fun markRecent(channel: IptvChannel) {
+        val recent = buildList {
+            add(channel.url)
+            addAll(_state.value.recentUrls.filterNot { it == channel.url })
+        }.take(10)
+        prefs.edit().putString("recent", recent.joinToString("|")).apply()
+        _state.value = _state.value.copy(recentUrls = recent)
+    }
 
     fun load(url: String) {
         val source = url.trim()
@@ -107,6 +133,8 @@ internal class LiveTvViewModel : ViewModel() {
                     channels = channels,
                     loadedUrl = source,
                     error = if (channels.isEmpty()) "No channels found in this playlist." else null,
+                    favoriteUrls = _state.value.favoriteUrls,
+                    recentUrls = _state.value.recentUrls,
                 )
             }.onFailure { e ->
                 _state.value = _state.value.copy(loading = false, error = e.message ?: "Could not load playlist.")
@@ -115,6 +143,7 @@ internal class LiveTvViewModel : ViewModel() {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun LiveTvScreen(
     onBack: () -> Unit,
@@ -128,28 +157,31 @@ internal fun LiveTvScreen(
     var search by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("ALL") }
-    var favoriteOnly by remember { mutableStateOf(false) }
-    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.load(DEFAULT_PLAYLIST_URL) }
 
     val filters = remember(state.channels) {
-        listOf("ALL", "24/7 LIVE", "REQUEST") + state.channels
+        listOf("ALL", "FAVORITES", "RECENT", "24/7 LIVE", "REQUEST") + state.channels
             .map { categoryOf(it.group) }
             .filter { it != "OTHER" }
             .distinct()
             .sorted()
     }
-    val visible = state.channels.filter { channel ->
+    val filtered = state.channels.filter { channel ->
         val category = categoryOf(channel.group)
         val matchesFilter = selectedFilter == "ALL" ||
+            (selectedFilter == "FAVORITES" && channel.url in state.favoriteUrls) ||
+            (selectedFilter == "RECENT" && channel.url in state.recentUrls) ||
             (selectedFilter == "24/7 LIVE" && channel.url.isNotBlank()) ||
             (selectedFilter == "REQUEST" && channel.group.contains("request", true)) ||
             category == selectedFilter
         val matchesSearch = search.isBlank() || channel.name.contains(search, true) || channel.group.contains(search, true)
-        val matchesFavorite = !favoriteOnly || channel.url in favorites
-        matchesFilter && matchesSearch && matchesFavorite
+        matchesFilter && matchesSearch
     }
+    val visible = if (selectedFilter == "RECENT") {
+        state.recentUrls.mapNotNull { url -> filtered.firstOrNull { it.url == url } }
+    } else filtered
 
     Column(Modifier.fillMaxSize().background(liveBackground)) {
         Row(
@@ -165,7 +197,7 @@ internal fun LiveTvScreen(
                 QtIconButton(QtIcons.Notifications, "Notifications", {}, tint = Color.White)
                 Box(Modifier.padding(top = 8.dp, end = 8.dp).size(7.dp).clip(CircleShape).background(liveRed))
             }
-            QtIconButton(QtIcons.Star, "Favorites", { favoriteOnly = !favoriteOnly }, tint = if (favoriteOnly) Color(0xFFFFC857) else Color.White)
+            QtIconButton(QtIcons.Star, "Favorites", { selectedFilter = if (selectedFilter == "FAVORITES") "ALL" else "FAVORITES" }, tint = if (selectedFilter == "FAVORITES") Color(0xFFFFC857) else Color.White)
             QtIconButton(QtIcons.Refresh, "Refresh", { vm.load(playlistUrl) }, enabled = !state.loading, tint = Color.White)
             QtIconButton(QtIcons.Search, "Search", { showSearch = !showSearch }, tint = Color.White)
         }
@@ -199,6 +231,8 @@ internal fun LiveTvScreen(
             ) { Text("Source: Database 1", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Spacer(Modifier.width(8.dp))
             Text("${state.channels.size} Channels", color = liveBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = { showPicker = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) { Text("Browse") }
         }
 
         LazyRow(
@@ -233,12 +267,14 @@ internal fun LiveTvScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(visible, key = { it.url }) { channel ->
-                    val isFavorite = channel.url in favorites
                     ChannelGridCard(
                         channel = channel,
-                        favorite = isFavorite,
-                        onFavorite = { favorites = if (isFavorite) favorites - channel.url else favorites + channel.url },
-                        onPlay = { onPlay(visible, visible.indexOf(channel)) },
+                        favorite = channel.url in state.favoriteUrls,
+                        onFavorite = { vm.toggleFavorite(channel) },
+                        onPlay = {
+                            vm.markRecent(channel)
+                            onPlay(visible, visible.indexOf(channel))
+                        },
                     )
                 }
             }
@@ -271,6 +307,40 @@ internal fun LiveTvScreen(
             },
             dismissButton = { TextButton(onClick = { showPlaylistDialog = false }, enabled = !state.loading) { Text("Cancel") } },
         )
+    }
+
+    if (showPicker) {
+        ModalBottomSheet(onDismissRequest = { showPicker = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Choose a channel", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        Text("${visible.size} channels in this view", style = MaterialTheme.typography.bodySmall, color = Color(0xFF9AA5B5))
+                    }
+                    TextButton(onClick = { showPicker = false }) { Text("Done") }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(118.dp),
+                    modifier = Modifier.fillMaxWidth().height(480.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(visible, key = { it.url }) { channel ->
+                        ChannelGridCard(
+                            channel = channel,
+                            favorite = channel.url in state.favoriteUrls,
+                            onFavorite = { vm.toggleFavorite(channel) },
+                            onPlay = {
+                                showPicker = false
+                                vm.markRecent(channel)
+                                onPlay(visible, visible.indexOf(channel))
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
