@@ -35,6 +35,7 @@ import com.edureminder.skytube.core.designsystem.LocalQtExtras
 import com.edureminder.skytube.core.designsystem.QtCard
 import com.edureminder.skytube.core.designsystem.QtTopBar
 import com.edureminder.skytube.core.designsystem.icon.QtIcons
+import com.edureminder.skytube.core.common.SkyTubeNotificationCenter
 import android.os.Environment
 import org.koin.compose.viewmodel.koinViewModel
 import java.io.File
@@ -147,6 +148,7 @@ private fun qualityLabel(q: String) = when (q) {
 fun NotificationSettingsScreen(onBack: () -> Unit) {
     val vm = koinViewModel<SettingsViewModel>()
     val s by vm.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     Scaffold(topBar = { QtTopBar("Notifications", onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).readableWidth()) {
             NotificationPermissionBanner()
@@ -160,6 +162,10 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             QtCard {
                 SwitchRow("New videos", "Notify me when channels I follow upload (checked a few times a day)", s.notifyRecommended, QtIcons.Notifications) { v -> vm.update { it.copy(notifyRecommended = v) } }
             }
+            TextButton(
+                onClick = { SkyTubeNotificationCenter.showTest(context) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) { Text("Send a test notification") }
         }
     }
 }
