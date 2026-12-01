@@ -35,6 +35,11 @@ class HomeViewModel(
     /** Our games row (Remote Config, refreshed once per interval, rotated per visit). */
     val games = gamesRepo.games
 
+    /** Videos left part-way through, newest first, for the home screen's Continue Watching shelf. */
+    val continueWatching = history.entries.map { entries ->
+        entries.filter { it.pageUrl != null && it.progress in 0.02f..0.98f }.take(12)
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
     init { gamesRepo.refreshIfDue() }
 
     /**

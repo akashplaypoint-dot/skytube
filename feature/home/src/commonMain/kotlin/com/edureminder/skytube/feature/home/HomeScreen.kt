@@ -453,6 +453,7 @@ private fun FeedChips(vm: HomeViewModel) {
 @Composable
 private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (MediaItem) -> Unit, top: androidx.compose.ui.unit.Dp) {
     val ui by vm.feed.collectAsStateWithLifecycle()
+    val continueWatching by vm.continueWatching.collectAsStateWithLifecycle()
     when {
         ui.loading && ui.items.isEmpty() -> Box(Modifier.padding(top = top)) { FeedSkeleton() }
         ui.error != null && ui.items.isEmpty() -> ErrorBox(ui.error!!, { vm.loadFeed(false) }, Modifier.fillMaxSize().padding(top = top))
@@ -474,6 +475,11 @@ private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (Media
                 androidx.compose.foundation.lazy.grid.GridCells.Adaptive(340.dp), state = state,
                 contentPadding = PaddingValues(top = top + 10.dp, bottom = 24.dp + LocalBottomBarHeight.current),
             ) {
+                if (continueWatching.isNotEmpty()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        ContinueWatchingShelf(continueWatching, actions, onDownload)
+                    }
+                }
                 items(ui.items.size, key = { ui.items[it].url }) { i ->
                     val item = ui.items[i]
                     Box(Modifier.animateItem()) { VideoFeedCard(
@@ -485,6 +491,34 @@ private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (Media
                 }
                 if (ui.loadingMore) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { FooterLoading() }
             }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingShelf(
+    entries: List<com.edureminder.skytube.core.model.PlayHistoryEntry>,
+    actions: HomeActions,
+    onDownload: (MediaItem) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        SectionHeader("Continue watching", trailing = {
+            androidx.compose.material3.TextButton(onClick = actions.openWatchHistory) { Text("See all") }
+        })
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(entries, key = { it.key }) { entry ->
+                val item = MediaItem(
+                    url = entry.pageUrl!!,
+                    title = entry.title,
+                    thumbnail = entry.thumbnail,
+                    uploader = entry.uploader.orEmpty(),
+                    durationSec = entry.durationMs / 1000,
+                )
+                MediaTile(item, onClick = { actions.openItem(item) }, onDownload = { onDownload(item) })
             }
         }
     }
