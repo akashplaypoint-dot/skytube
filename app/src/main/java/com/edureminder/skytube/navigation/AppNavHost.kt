@@ -105,7 +105,7 @@ import org.koin.compose.koinInject
 
 private val tabs = listOf(
     NavTab(HomeRoute, "Download", QtIcons.Download, QtIcons.Download),
-    NavTab(HomeRoute, "Reels", QtIcons.Movie, QtIcons.Movie),
+    NavTab(ReelsRoute, "Reels", QtIcons.Movie, QtIcons.Movie),
     NavTab(LiveTvRoute, "Live TV", QtIcons.Videocam, QtIcons.Videocam),
     NavTab(GalleryRoute, "Gallery", QtIcons.Gallery, QtIcons.GalleryFilled),
     NavTab(SettingsRoute, "Settings", QtIcons.Settings, QtIcons.SettingsFilled),
@@ -181,21 +181,11 @@ fun AppNavHost(nav: NavHostController) {
     val selectedByRoute = tabs.indexOfFirst { t -> dest?.hierarchy?.any { it.hasRoute(t.route::class) } == true }
     val selectedTab = if (dest?.hasRoute(HomeRoute::class) == true) homeTabOverride ?: selectedByRoute else selectedByRoute
     val selectTab = { i: Int ->
-        if (i == 1) {
-            homeTabOverride = i
-            com.edureminder.skytube.core.navigation.HomeTabs.openShorts()
-            nav.navigate(HomeRoute) {
-                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        } else {
-            homeTabOverride = if (i == 0) i else null
-            nav.navigate(tabs[i].route) {
-                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+        homeTabOverride = if (i == 0) i else null
+        nav.navigate(tabs[i].route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
         }
     }
     CompositionLocalProvider(com.edureminder.skytube.core.ui.LocalWidthClass provides widthClass) {
@@ -463,6 +453,16 @@ fun AppNavHost(nav: NavHostController) {
                 BrowserScreen(
                     r.url,
                     autoDownload = r.autoDownload,
+                    onClose = nav::popBackStack,
+                    onOpenVideo = { nav.navigate(VideoRoute(it)) },
+                    onOpenHistory = { nav.navigate(BrowserHistoryRoute) },
+                    onOpenBookmarks = { nav.navigate(BookmarksRoute) },
+                    onBulk = { name, links -> nav.navigate(BulkRoute(links.joinToString("\n"), name)) },
+                )
+            }
+            composable<ReelsRoute> {
+                BrowserScreen(
+                    "https://www.tiktok.com/foryou",
                     onClose = nav::popBackStack,
                     onOpenVideo = { nav.navigate(VideoRoute(it)) },
                     onOpenHistory = { nav.navigate(BrowserHistoryRoute) },
