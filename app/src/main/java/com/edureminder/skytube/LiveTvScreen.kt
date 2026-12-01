@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -74,6 +76,11 @@ private val liveBorder = Color(0xFF252D3A)
 private val liveBlue = Color(0xFF4D9BFF)
 private val liveRed = Color(0xFFE3263F)
 
+internal data class LiveTvPlaylist(
+    val name: String,
+    val url: String,
+)
+
 internal data class LiveTvState(
     val channels: List<IptvChannel> = emptyList(),
     val loading: Boolean = false,
@@ -81,15 +88,19 @@ internal data class LiveTvState(
     val loadedUrl: String? = null,
     val favoriteUrls: Set<String> = emptySet(),
     val recentUrls: List<String> = emptyList(),
+    val savedPlaylists: List<LiveTvPlaylist> = emptyList(),
 )
 
 internal class LiveTvViewModel(application: Application) : AndroidViewModel(application) {
     private val client = OkHttpClient()
     private val prefs = application.getSharedPreferences("live_tv", 0)
+    private val savedPlaylists = loadSavedPlaylists()
     private val _state = MutableStateFlow(
         LiveTvState(
+            loadedUrl = prefs.getString("active_url", DEFAULT_PLAYLIST_URL),
             favoriteUrls = prefs.getStringSet("favorites", emptySet()).orEmpty(),
             recentUrls = prefs.getString("recent", "").orEmpty().split('|').filter { it.isNotBlank() },
+            savedPlaylists = savedPlaylists,
         ),
     )
     val state: StateFlow<LiveTvState> = _state.asStateFlow()
@@ -110,6 +121,24 @@ internal class LiveTvViewModel(application: Application) : AndroidViewModel(appl
         _state.value = _state.value.copy(recentUrls = recent)
     }
 
+    fun savePlaylist(name: String, url: String) {
+        val cleanUrl = url.trim()
+        if (cleanUrl.isBlank()) return
+        val cleanName = name.trim().ifBlank { "Playlist ${_state.value.savedPlaylists.size + 1}" }
+        val updated = buildList {
+            add(LiveTvPlaylist(cleanName, cleanUrl))
+            addAll(_state.value.savedPlaylists.filterNot { it.url == cleanUrl })
+        }.take(20)
+        persistSavedPlaylists(updated)
+        _state.value = _state.value.copy(savedPlaylists = updated)
+    }
+
+    fun deletePlaylist(playlist: LiveTvPlaylist) {
+        val updated = _state.value.savedPlaylists.filterNot { it.url == playlist.url }
+        persistSavedPlaylists(updated)
+        _state.value = _state.value.copy(savedPlaylists = updated)
+    }
+
     fun load(url: String) {
         val source = url.trim()
         if (source.isBlank()) {
@@ -121,6 +150,7 @@ internal class LiveTvViewModel(application: Application) : AndroidViewModel(appl
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
+            prefs.edit().putString("active_url", source).apply()
             _state.value = _state.value.copy(loading = true, error = null)
             runCatching {
                 val request = Request.Builder().url(source).header("User-Agent", "SkyTube Live TV").build()
@@ -135,11 +165,24 @@ internal class LiveTvViewModel(application: Application) : AndroidViewModel(appl
                     error = if (channels.isEmpty()) "No channels found in this playlist." else null,
                     favoriteUrls = _state.value.favoriteUrls,
                     recentUrls = _state.value.recentUrls,
+                    savedPlaylists = _state.value.savedPlaylists,
                 )
             }.onFailure { e ->
                 _state.value = _state.value.copy(loading = false, error = e.message ?: "Could not load playlist.")
             }
         }
+    }
+
+    private fun loadSavedPlaylists(): List<LiveTvPlaylist> = prefs.getStringSet("playlists", emptySet()).orEmpty()
+        .mapNotNull { entry ->
+            val separator = entry.indexOf('\t')
+            if (separator <= 0 || separator == entry.lastIndex) null
+            else LiveTvPlaylist(entry.substring(0, separator), entry.substring(separator + 1))
+        }
+        .sortedBy { it.name.lowercase() }
+
+    private fun persistSavedPlaylists(playlists: List<LiveTvPlaylist>) {
+        prefs.edit().putStringSet("playlists", playlists.map { "${it.name}\t${it.url}" }.toSet()).apply()
     }
 }
 
@@ -153,13 +196,17 @@ internal fun LiveTvScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     var playlistUrl by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
     var playlistDraft by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
+    var playlistNameDraft by remember { mutableStateOf("My playlist") }
     var showPlaylistDialog by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("ALL") }
     var showPicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { vm.load(DEFAULT_PLAYLIST_URL) }
+    LaunchedEffect(Unit) {
+        playlistUrl = state.loadedUrl ?: DEFAULT_PLAYLIST_URL
+        vm.load(playlistUrl)
+    }
 
     val filters = remember(state.channels) {
         listOf("ALL", "FAVORITES", "RECENT", "24/7 LIVE", "REQUEST") + state.channels
@@ -224,11 +271,15 @@ internal fun LiveTvScreen(
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(
-                onClick = { playlistDraft = playlistUrl; showPlaylistDialog = true },
+                onClick = {
+                    playlistDraft = playlistUrl
+                    playlistNameDraft = state.savedPlaylists.firstOrNull { it.url == playlistUrl }?.name ?: "My playlist"
+                    showPlaylistDialog = true
+                },
                 enabled = !state.loading,
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-            ) { Text("Source: Database 1", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(state.savedPlaylists.firstOrNull { it.url == playlistUrl }?.name ?: "Current source", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Spacer(Modifier.width(8.dp))
             Text("${state.channels.size} Channels", color = liveBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
@@ -289,6 +340,29 @@ internal fun LiveTvScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Paste an M3U or M3U8 playlist URL.")
+                    if (state.savedPlaylists.isNotEmpty()) {
+                        Text("Saved playlists", style = MaterialTheme.typography.labelLarge)
+                        LazyColumn(modifier = Modifier.heightIn(max = 150.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            items(state.savedPlaylists, key = { it.url }) { saved ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(
+                                        onClick = { playlistNameDraft = saved.name; playlistDraft = saved.url },
+                                        modifier = Modifier.weight(1f),
+                                    ) { Text(saved.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    IconButton(onClick = { vm.deletePlaylist(saved) }) {
+                                        Icon(QtIcons.Delete, "Delete ${saved.name}")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = playlistNameDraft,
+                        onValueChange = { playlistNameDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Playlist name") },
+                    )
                     OutlinedTextField(
                         value = playlistDraft,
                         onValueChange = { playlistDraft = it },
@@ -301,7 +375,12 @@ internal fun LiveTvScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = { playlistUrl = playlistDraft.trim(); showPlaylistDialog = false; vm.load(playlistUrl) },
+                    onClick = {
+                        playlistUrl = playlistDraft.trim()
+                        vm.savePlaylist(playlistNameDraft, playlistUrl)
+                        showPlaylistDialog = false
+                        vm.load(playlistUrl)
+                    },
                     enabled = validUrl && !state.loading,
                 ) { if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Load source") }
             },
