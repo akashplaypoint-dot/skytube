@@ -414,11 +414,14 @@ private fun EqualHeightGrid(modifier: Modifier, gap: androidx.compose.ui.unit.Dp
 private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit) {
     val sites = listOf("YouTube" to "https://m.youtube.com/", "Instagram" to "https://www.instagram.com/",
         "Facebook" to "https://m.facebook.com/", "TikTok" to "https://www.tiktok.com/")
-    Row(Modifier.fillMaxWidth()) {
-        sites.forEach { (name, url) ->
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items(sites, key = { it.first }) { (name, url) ->
             Column(
                 // YouTube is the app's own YouTube tab; the others open their websites.
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                Modifier.width(78.dp).clip(RoundedCornerShape(16.dp))
                     .pressable(scaleDown = 0.9f, onClick = { if (name == "YouTube") onYouTube() else actions.openUrl(url) }).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -426,14 +429,16 @@ private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit) {
                 Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).pressable(scaleDown = 0.9f, onClick = actions.openSites).padding(vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                Icon(QtIcons.Apps, null, tint = MaterialTheme.colorScheme.onSurface)
+        item(key = "adult-sites") {
+            Column(
+                Modifier.width(86.dp).clip(RoundedCornerShape(16.dp)).pressable(scaleDown = 0.9f, onClick = actions.openSites).padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                    Icon(QtIcons.Lock, "18+ sites", tint = MaterialTheme.colorScheme.onSurface)
+                }
+                Text("18+ Sites", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
             }
-            Text("Sites", style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
