@@ -23,14 +23,14 @@ All four sit in the **Promo games** group.
 {
   "games": [
     {
-      "id": "arrow",
-      "name": "Arrow Puzzle: Puzzle Escape",
-      "package": "com.edureminder.arrow",
+      "id": "sky-game",
+      "name": "Sky Game",
+      "package": "com.example.skygame",
       "icon": "https://play-lh.googleusercontent.com/…=s256-rw",
       "banner": "https://play-lh.googleusercontent.com/…=w1052-h592-rw",
-      "tagline": "Tap arrows to clear the maze!",
+      "tagline": "A short description of the game",
       "genre": "Puzzle",
-      "url": "https://play.google.com/store/apps/details?id=com.edureminder.arrow",
+      "url": "https://play.google.com/store/apps/details?id=com.example.skygame",
       "enabled": true
     }
   ]
@@ -58,8 +58,8 @@ Unknown fields are ignored, so new ones can be added later without breaking olde
 - **Later visits:** shows the saved list straight away and does **not** fetch again until `qt_games_refresh_hours` have
   passed since the last successful fetch. So a change in the console reaches users within that interval.
 - **Order:** rotates by one on every app start, so each game gets the first place in turn (A B C → B C A → C A B…).
-- **No network / no Firebase** (forks build without `google-services.json`): the last saved list, or the one built-in game
-  (`RemoteConfigGamesRepository.BUILT_IN`).
+- **No network / no Firebase** (forks build without `google-services.json`): the last saved list, or the built-in fallback
+  list (`PromoGamesConfig.BUILT_IN`).
 
 Code: `core/data/…/RemoteConfigGamesRepository.kt` (fetching, caching, rotation), `feature/home/…/Games.kt` (row, See all).
 
