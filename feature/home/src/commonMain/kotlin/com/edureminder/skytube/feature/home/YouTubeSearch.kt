@@ -217,7 +217,7 @@ internal fun YouTubeTab(
     // A new page (typing, results, back to the feed) starts with the header showing.
     LaunchedEffect(mode, ui.query, ui.filter) { header.show() }
     val density = LocalDensity.current
-    val top = with(density) { header.height.toDp() }
+    val top = if (ui.shortsMode) 0.dp else with(density) { header.height.toDp() }
 
     Box(Modifier.fillMaxSize().clipToBounds().then(if (mode == 0) Modifier else Modifier.nestedScroll(header.connection))) {
         AnimatedContent(
@@ -234,27 +234,28 @@ internal fun YouTubeTab(
                 else -> feed(top)
             }
         }
-        Column(
-            Modifier.fillMaxWidth().onSizeChanged { header.height = it.height }
-                .graphicsLayer { translationY = header.offset }
-                .background(MaterialTheme.colorScheme.background),
-        ) {
-            SearchField(
-                text = if (ui.shortsMode) "Shorts" else typed,
-                onText = { if (!ui.shortsMode) vm.typed.value = it }, onSubmit = { submit(typed) },
-                onClear = { if (ui.shortsMode) { vm.clear(); focus.clearFocus() } else if (typed.isNotEmpty() && focused) vm.typed.value = "" else { vm.clear(); focus.clearFocus() } },
-                showClear = typed.isNotEmpty() || ui.query != null || ui.shortsMode,
-                readOnly = ui.shortsMode,
-                onFocus = { focused = it },
-                onHistory = actions.openWatchHistory,
-                onPlaylists = { actions.openPlaylists(false) },
-                onSubscriptions = actions.openSubscriptions,
-            )
-            when (mode) {
-                1 -> if (!ui.shortsMode) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(filters) { (f, label) -> QtChip(label, ui.filter == f, { vm.setFilter(f) }) }
+        if (!ui.shortsMode) {
+            Column(
+                Modifier.fillMaxWidth().onSizeChanged { header.height = it.height }
+                    .graphicsLayer { translationY = header.offset }
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                SearchField(
+                    text = typed,
+                    onText = { vm.typed.value = it }, onSubmit = { submit(typed) },
+                    onClear = { if (typed.isNotEmpty() && focused) vm.typed.value = "" else { vm.clear(); focus.clearFocus() } },
+                    showClear = typed.isNotEmpty() || ui.query != null,
+                    onFocus = { focused = it },
+                    onHistory = actions.openWatchHistory,
+                    onPlaylists = { actions.openPlaylists(false) },
+                    onSubscriptions = actions.openSubscriptions,
+                )
+                when (mode) {
+                    1 -> LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(filters) { (f, label) -> QtChip(label, ui.filter == f, { vm.setFilter(f) }) }
+                    }
+                    2 -> feedChips()
                 }
-                2 -> feedChips()
             }
         }
     }

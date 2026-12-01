@@ -121,6 +121,7 @@ private val tabs = listOf("YouTube", "Search", "More")
 @Composable
 fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
     val vm = koinViewModel<HomeViewModel>()
+    val youtubeUi by koinViewModel<YouTubeSearchViewModel>().ui.collectAsStateWithLifecycle()
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val sheet = koinInject<DownloadSheetController>()
@@ -146,12 +147,14 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
         else -> 2f
     }
     Column(modifier.fillMaxSize()) {
-        com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
-            HomeTabs(
-                position = topRowPosition,
-                onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 2) 3 else i) } },
-                onSearch = { actions.openSearch("") },
-            )
+        if (!youtubeUi.shortsMode) {
+            com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
+                HomeTabs(
+                    position = topRowPosition,
+                    onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 2) 3 else i) } },
+                    onSearch = { actions.openSearch("") },
+                )
+            }
         }
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
             when (page) {
