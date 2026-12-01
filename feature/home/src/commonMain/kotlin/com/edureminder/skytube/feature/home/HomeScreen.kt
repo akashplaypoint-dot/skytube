@@ -429,15 +429,15 @@ private fun QuickSites(actions: HomeActions, onYouTube: () -> Unit) {
                 Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        item(key = "adult-sites") {
+        item(key = "more-sites") {
             Column(
                 Modifier.width(86.dp).clip(RoundedCornerShape(16.dp)).pressable(scaleDown = 0.9f, onClick = actions.openSites).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                    Icon(QtIcons.Lock, "18+ sites", tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(QtIcons.MoreHoriz, "More", tint = MaterialTheme.colorScheme.onSurface)
                 }
-                Text("18+ Sites", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
+                Text("More", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
