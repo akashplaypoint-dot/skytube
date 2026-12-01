@@ -39,4 +39,15 @@ class ForYouFeedTest {
         val out = ForYouFeed.mix(listOf(a, b), watched = setOf("watchedvid1"))
         assertEquals(listOf("aaaaaaaaaa1", "aaaaaaaaaa2", "bbbbbbbbbb2"), out.map { it.title })
     }
+
+    @Test
+    fun refreshStartsAfterThePreviouslyShownVideoAndKeepsTheWholeFeed() {
+        val items = listOf(video("aaaaaaaaaa1"), video("aaaaaaaaaa2"), video("aaaaaaaaaa3"))
+
+        val refreshed = ForYouFeed.refreshOrder(items, previousFirst = "aaaaaaaaaa1")
+
+        assertEquals(listOf("aaaaaaaaaa2", "aaaaaaaaaa3", "aaaaaaaaaa1"), refreshed.map { it.title })
+        val nextRefresh = ForYouFeed.refreshOrder(refreshed, previousFirst = "aaaaaaaaaa2")
+        assertEquals(listOf("aaaaaaaaaa3", "aaaaaaaaaa1", "aaaaaaaaaa2"), nextRefresh.map { it.title })
+    }
 }

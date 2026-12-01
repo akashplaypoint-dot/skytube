@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.edureminder.skytube.core.common.Urls
 import com.edureminder.skytube.core.designsystem.SectionHeader
@@ -65,9 +67,14 @@ fun SearchScreen(
     onOpenUrl: (String) -> Unit,
     onViewSites: () -> Unit,
     onDownloadUrl: (String) -> Unit = onOpenUrl,
+    viewModelStoreOwner: ViewModelStoreOwner? = null,
 ) {
-    val vm = koinViewModel<SearchViewModel>()
-    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val vm = if (viewModelStoreOwner == null) koinViewModel<SearchViewModel>()
+    else koinViewModel<SearchViewModel>(viewModelStoreOwner = viewModelStoreOwner)
+    var field by rememberSaveable(initial, stateSaver = TextFieldValue.Saver) {
+        val draft = initial.ifEmpty { vm.query.value }
+        mutableStateOf(TextFieldValue(draft, TextRange(draft.length)))
+    }
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }

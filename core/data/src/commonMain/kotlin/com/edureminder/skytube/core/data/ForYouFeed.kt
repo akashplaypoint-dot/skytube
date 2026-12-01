@@ -42,21 +42,25 @@ class ForYouFeed(
 ) {
     /** What's left to load for "more": further searches, then trending pages. */
     private class More(val tasks: List<suspend () -> Page<MediaItem>>, val trending: Any?, val watched: Set<String>, val seen: Set<String>)
+    private val lastFirstByCategory = mutableMapOf<FeedCategory, String>()
 
-    suspend fun load(category: FeedCategory, page: Any? = null): Page<MediaItem> {
+    suspend fun load(category: FeedCategory, page: Any? = null, refresh: Boolean = false): Page<MediaItem> {
         val more = page as? More
         if (more != null) return loadMore(more)
-        if (category.query != null) return topicPage(category, page)
-        if (category == FeedCategory.SUBSCRIPTIONS) return Page(subscriptions.feed())
+        if (category.query != null) {
+            val result = topicPage(category, page)
+            return if (page == null) orderedPage(category, result, refresh) else result
+        }
+        if (category == FeedCategory.SUBSCRIPTIONS) return orderedPage(category, Page(subscriptions.feed()), refresh)
         val entries = runCatching { history.all() }.getOrDefault(emptyList()).filter { Urls.youtubeVideoId(it.pageUrl) != null }
         // Channels followed here count too: a few of them each time, so the feed changes.
         val followed = runCatching { subscriptions.all() }.getOrDefault(emptyList()).shuffled().take(SUBSCRIBED).map { it.url }
-        if (entries.isEmpty() && followed.isEmpty()) return media.trending()
+        if (entries.isEmpty() && followed.isEmpty()) return orderedPage(category, media.trending(), refresh)
         val watched = entries.filter { it.progress > WATCHED }.mapNotNull { Urls.youtubeVideoId(it.pageUrl) }.toSet()
         val seeds = seeds(entries, System.currentTimeMillis())
         return coroutineScope {
             // Related videos of each seed (their details also name the channel).
-            val details = seeds.map { s -> async { runCatching { media.details(s.pageUrl!!) }.getOrNull() } }.awaitAll().filterNotNull()
+            val details = seeds.map { s -> async { runCatching { media.details(s.pageUrl!!, forceRefresh = refresh) }.getOrNull() } }.awaitAll().filterNotNull()
             val related = details.map { it.related }
             val channels = (details.mapNotNull { it.item.uploaderUrl }.groupingBy { it }.eachCount().entries
                 .sortedByDescending { it.value }.take(CHANNELS).map { it.key } + followed).distinct()
@@ -69,10 +73,20 @@ class ForYouFeed(
             // Counts only (no titles or addresses): seeds, related, channel uploads, topic searches, result.
             com.edureminder.skytube.core.common.QtLog.i("ForYouFeed", "seeds ${seeds.size}/${details.size}, related ${related.sumOf { it.size }}, " +
                 "channels ${channels.size}:${fromChannels.sumOf { it.size }}, topics ${words.size}:${fromTopics.sumOf { it.size }}, mixed ${mixed.size}")
-            if (mixed.isEmpty()) return@coroutineScope media.trending()
+            if (mixed.isEmpty()) return@coroutineScope orderedPage(category, media.trending(), refresh)
             val laterSearches = words.drop(2).map { w -> suspend { media.search(w, SearchFilter.VIDEOS) } }
-            Page(mixed, More(laterSearches, TRENDING_START, watched, mixed.map { key(it) }.toSet()))
+            val visible = ordered(category, mixed, refresh)
+            Page(visible, More(laterSearches, TRENDING_START, watched, visible.map { key(it) }.toSet()))
         }
+    }
+
+    private fun orderedPage(category: FeedCategory, page: Page<MediaItem>, refresh: Boolean) =
+        page.copy(items = ordered(category, page.items, refresh))
+
+    private fun ordered(category: FeedCategory, items: List<MediaItem>, refresh: Boolean): List<MediaItem> {
+        val visible = if (refresh) refreshOrder(items, lastFirstByCategory[category]) else items
+        visible.firstOrNull()?.let { lastFirstByCategory[category] = key(it) }
+        return visible
     }
 
     private suspend fun loadMore(m: More): Page<MediaItem> {
@@ -101,6 +115,15 @@ class ForYouFeed(
         private val TRENDING_START = Any()
 
         private fun key(item: MediaItem) = Urls.youtubeVideoId(item.url) ?: item.url
+
+        /** On refresh, start after the first item shown before; a new upstream list is left in its natural order. */
+        internal fun refreshOrder(items: List<MediaItem>, previousFirst: String?): List<MediaItem> {
+            if (items.size < 2 || previousFirst == null) return items
+            val index = items.indexOfFirst { key(it) == previousFirst }
+            if (index < 0) return items
+            val offset = (index + 1) % items.size
+            return items.drop(offset) + items.take(offset)
+        }
 
         /**
          * The history entries to base the feed on: newest count most (half the weight after a day), and a video

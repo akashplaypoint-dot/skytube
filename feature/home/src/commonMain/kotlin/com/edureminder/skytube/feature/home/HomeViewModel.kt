@@ -95,7 +95,7 @@ class HomeViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val newest = runCatching { history.all().maxOfOrNull { it.openedAt } }.getOrNull()
-            runCatching { forYou.load(c) }
+            runCatching { forYou.load(c, refresh = refresh) }
                 .onSuccess { p ->
                     if (c == com.edureminder.skytube.core.data.FeedCategory.FOR_YOU) madeFrom = newest ?: 0L
                     _feed.value = FeedUi(items = p.items.distinctBy { it.url }, nextPage = p.nextPage)

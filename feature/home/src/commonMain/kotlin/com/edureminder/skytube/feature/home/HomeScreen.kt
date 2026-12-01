@@ -114,9 +114,9 @@ class HomeActions(
     val openLocalPlaylist: (Long) -> Unit = {},
 )
 
-// YouTube and Music remain available as pages, but are intentionally omitted from the top row.
+// Keep the YouTube feed one tap away; Music remains available by swiping between Search and More.
 private val pages = listOf("YouTube", "Search", "Music", "More")
-private val tabs = listOf("Search", "More")
+private val tabs = listOf("YouTube", "Search", "More")
 
 @Composable
 fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
@@ -141,15 +141,15 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
 
     val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
     val topRowPosition = when {
-        pagePosition <= 1f -> 0f
-        pagePosition >= 2f -> 1f
-        else -> pagePosition - 1f
+        pagePosition <= 1f -> pagePosition.coerceIn(0f, 1f)
+        pagePosition < 2f -> 1f + (pagePosition - 1f)
+        else -> 2f
     }
     Column(modifier.fillMaxSize()) {
         com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
             HomeTabs(
                 position = topRowPosition,
-                onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 0) 1 else 3) } },
+                onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 2) 3 else i) } },
                 onSearch = { actions.openSearch("") },
             )
         }

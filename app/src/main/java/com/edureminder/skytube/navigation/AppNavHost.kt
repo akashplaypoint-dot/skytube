@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -359,6 +360,7 @@ fun AppNavHost(nav: NavHostController) {
             composable<LargeFilesRoute> { LargeFilesScreen(nav::popBackStack) }
             composable<AppManagerRoute> { AppManagerScreen(nav::popBackStack) }
             composable<SearchRoute> { e ->
+                val homeEntry = remember(nav) { nav.getBackStackEntry<HomeRoute>() }
                 SearchScreen(
                     e.toRoute<SearchRoute>().initial,
                     onBack = nav::popBackStack,
@@ -366,6 +368,7 @@ fun AppNavHost(nav: NavHostController) {
                     onOpenUrl = { u -> nav.navigate(router.routeFor(u)) { popUpTo<SearchRoute> { inclusive = true } } },
                     onViewSites = { nav.navigate(SitesRoute) },
                     onDownloadUrl = { u -> nav.navigate(router.routeForPasted(u)) { popUpTo<SearchRoute> { inclusive = true } } },
+                    viewModelStoreOwner = homeEntry,
                 )
             }
             composable<SearchResultsRoute> { e ->
