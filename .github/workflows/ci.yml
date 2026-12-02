@@ -33,6 +33,16 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Build optimized QA APKs
+        run: ./gradlew :app:assembleQa --stacktrace
+
+      - name: Upload optimized APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: skytube-optimized-qa-apks
+          path: app/build/outputs/apk/qa/*.apk
+          if-no-files-found: error
+
       - name: Unit tests
         # Android modules, the shared (multiplatform) modules on Android and desktop, and the desktop app itself.
         run: ./gradlew testDebugUnitTest testAndroidHostTest desktopTest :desktopApp:compileKotlinDesktop --stacktrace
