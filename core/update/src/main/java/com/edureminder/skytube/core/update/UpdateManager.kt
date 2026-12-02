@@ -116,7 +116,7 @@ class UpdateManager(
         }
     }
 
-    private fun parse(json: String) = UpdateParsing.parseRelease(json, Build.SUPPORTED_ABIS.toList())
+    private fun parse(json: String) = UpdateParsing.parseAny(json, Build.SUPPORTED_ABIS.toList())
 
     /**
      * Deletes downloaded update APKs once that version (or a newer one) is installed, like the Play Store does.

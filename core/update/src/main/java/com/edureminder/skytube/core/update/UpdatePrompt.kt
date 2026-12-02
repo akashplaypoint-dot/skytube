@@ -71,7 +71,7 @@ fun UpdatePrompt() {
     } ?: return
     // Closing the sheet never stops anything: a download goes on in the background (notification bar).
     ModalBottomSheet(
-        onDismissRequest = { manager.later() },
+        onDismissRequest = { if (!info.mandatory) manager.later() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 20.dp)) {
@@ -130,18 +130,28 @@ fun UpdatePrompt() {
                             )
                             PillButton("Allow installs", { context.startActivity(manager.permissionIntent()) },
                                 Modifier.fillMaxWidth().padding(top = 16.dp), icon = QtIcons.Shield)
-                            Later(manager)
+                            if (!info.mandatory) Later(manager)
                         }
                         is UpdateState.Failed -> Column {
                             Text(s.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                             PillButton("Try again", { update(info) }, Modifier.fillMaxWidth().padding(top = 16.dp), icon = QtIcons.Refresh)
-                            Later(manager)
+                            if (!info.mandatory) Later(manager)
                         }
                         else -> Column {
                             PillButton("Update now", { update(info) }, Modifier.fillMaxWidth(), icon = QtIcons.Download)
-                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                TextAction("Later") { manager.later() }
-                                TextAction("Skip this version") { manager.skip(info) }
+                            if (!info.mandatory) {
+                                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    TextAction("Later") { manager.later() }
+                                    TextAction("Skip this version") { manager.skip(info) }
+                                }
+                            } else {
+                                Text(
+                                    "This update is required to continue using SkyTube.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                )
                             }
                         }
                     }

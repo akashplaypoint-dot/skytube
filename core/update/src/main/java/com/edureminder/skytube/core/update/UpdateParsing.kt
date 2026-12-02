@@ -11,10 +11,32 @@ data class UpdateInfo(
     val apkSize: Long,
     val sha256Url: String?,
     val pageUrl: String,
+    val mandatory: Boolean = false,
 )
 
 /** Pure parsing helpers (unit-tested): GitHub release JSON → [UpdateInfo]. */
 object UpdateParsing {
+    /** Accepts the custom admin manifest as well as the existing GitHub release response. */
+    fun parseAny(json: String, abis: List<String> = emptyList()): UpdateInfo? {
+        val o = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        if (o.has("apkUrl") && o.has("versionCode")) {
+            val code = o.optLong("versionCode", -1)
+            val apk = o.optString("apkUrl").takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            if (code <= 0 || apk == null) return null
+            return UpdateInfo(
+                versionCode = code,
+                versionName = o.optString("versionName", code.toString()),
+                notes = o.optString("changelog", o.optString("notes")),
+                apkUrl = apk,
+                apkSize = o.optLong("apkSize", -1),
+                sha256Url = o.optString("sha256Url").takeIf { it.isNotBlank() },
+                pageUrl = o.optString("pageUrl", apk),
+                mandatory = o.optBoolean("mandatory", false),
+            )
+        }
+        return parseRelease(json, abis)
+    }
+
     /**
      * Releases are tagged `v<major>.<minor>.<versionCode>` by the release workflow (versionCode = CI run number),
      * so the last number of the tag is the versionCode.
@@ -50,6 +72,7 @@ object UpdateParsing {
             apkSize = asset.optLong("size", -1),
             sha256Url = all.firstOrNull { it.optString("name") == shaName }?.optString("browser_download_url"),
             pageUrl = o.optString("html_url"),
+            mandatory = false,
         )
     }
 

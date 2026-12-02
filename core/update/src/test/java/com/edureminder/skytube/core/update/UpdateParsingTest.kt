@@ -28,6 +28,25 @@ class UpdateParsingTest {
     }
 
     @Test
+    fun parsesAdminManifest() {
+        val json = """{"versionCode":18,"versionName":"2.0.18","changelog":"Admin release",
+            "apkUrl":"https://cdn.example.com/SkyTube.apk","apkSize":456,"sha256Url":"https://cdn.example.com/SkyTube.apk.sha256",
+            "pageUrl":"https://example.com/releases/18","mandatory":true}"""
+        val u = UpdateParsing.parseAny(json)!!
+        assertEquals(18L, u.versionCode)
+        assertEquals("2.0.18", u.versionName)
+        assertEquals("Admin release", u.notes)
+        assertEquals("https://cdn.example.com/SkyTube.apk", u.apkUrl)
+        assertEquals(456L, u.apkSize)
+        assertEquals(true, u.mandatory)
+    }
+
+    @Test
+    fun rejectsAdminManifestWithNonHttpApk() {
+        assertNull(UpdateParsing.parseAny("""{"versionCode":18,"apkUrl":"file:///tmp/SkyTube.apk"}"""))
+    }
+
+    @Test
     fun picksTheApkForThisPhonesCpu() {
         fun asset(name: String) = """{"name":"$name","size":1,"browser_download_url":"https://g/$name"}"""
         val json = """{"tag_name":"v1.0.9","assets":[
