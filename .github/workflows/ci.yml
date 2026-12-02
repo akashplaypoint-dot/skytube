@@ -73,7 +73,7 @@ jobs:
 
       - name: Focused ad manager tests
         if: github.event_name == 'workflow_dispatch' && inputs.run_ad_tests
-        run: ./gradlew :feature:home:testDebugUnitTest :feature:home:desktopTest --stacktrace
+        run: ./gradlew :feature:home:desktopTest --stacktrace
 
       - name: Unit tests
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
