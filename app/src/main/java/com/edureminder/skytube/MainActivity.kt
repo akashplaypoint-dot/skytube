@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.compose.rememberNavController
 import com.edureminder.skytube.core.common.Permissions
 import com.edureminder.skytube.core.common.Urls
@@ -28,7 +29,9 @@ import com.edureminder.skytube.core.downloadsheet.DownloadSheetController
 import com.edureminder.skytube.core.media.PlayerController
 import com.edureminder.skytube.core.model.AppSettings
 import com.edureminder.skytube.core.model.ThemeMode
+import com.edureminder.skytube.core.navigation.BrowserRoute
 import com.edureminder.skytube.core.navigation.DownloadingRoute
+import com.edureminder.skytube.core.navigation.HomeRoute
 import com.edureminder.skytube.core.navigation.LibraryRoute
 import com.edureminder.skytube.core.navigation.PlayerRoute
 import com.edureminder.skytube.core.update.UpdateManager
@@ -40,6 +43,8 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import com.edureminder.skytube.navigation.UrlRouter
 import com.edureminder.skytube.ui.AppTheme
 import com.edureminder.skytube.ui.LaunchSplash
+import com.edureminder.skytube.ui.MandatoryAdGate
+import com.edureminder.skytube.ui.SUPPORT_AD_URL
 import com.edureminder.skytube.ui.isDark
 import kotlinx.coroutines.delay
 import org.koin.android.ext.android.inject
@@ -72,11 +77,17 @@ class MainActivity : ComponentActivity() {
             val s by settings.settings.collectAsStateWithLifecycle(AppSettings())
             val nav = rememberNavController()
             var showLaunch by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+            var adRequired by rememberSaveable { mutableStateOf(shouldShowSupportAd()) }
+            var adStarted by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if (showLaunch) {
                     delay(1_700)
                     showLaunch = false
                 }
+            }
+            LifecycleResumeEffect(Unit) {
+                if (!adStarted) adRequired = shouldShowSupportAd()
+                onPauseOrDispose {}
             }
             val dark = s.isDark()
             // Again after rotation too (full-screen video): it resets the bars' style.
@@ -90,10 +101,28 @@ class MainActivity : ComponentActivity() {
                 // Back on the first screen: leave like the home button would. Handled here (registered before the
                 // screens' own handlers, so it only runs when none of them does), Android has no back gesture left to
                 // animate with its shrinking "back to home" card.
-                androidx.activity.compose.BackHandler(enabled = !showLaunch) { moveTaskToBack(true) }
+                androidx.activity.compose.BackHandler(enabled = !showLaunch && !adRequired) { moveTaskToBack(true) }
                 AppNavHost(nav)
                 UpdatePrompt()
                 LaunchSplash(showLaunch)
+                MandatoryAdGate(
+                    visible = adRequired && !showLaunch,
+                    started = adStarted,
+                    onWatch = {
+                        adStarted = true
+                        nav.navigate(BrowserRoute(SUPPORT_AD_URL)) { launchSingleTop = true }
+                    },
+                    onComplete = {
+                        getSharedPreferences(AD_PREFS, MODE_PRIVATE).edit()
+                            .putLong(AD_LAST_COMPLETED, System.currentTimeMillis())
+                            .apply()
+                        adStarted = false
+                        adRequired = false
+                        if (!nav.popBackStack(HomeRoute, inclusive = false)) {
+                            nav.navigate(HomeRoute) { launchSingleTop = true }
+                        }
+                    },
+                )
             }
             LaunchedEffect(pendingIntent) {
                 val i = pendingIntent ?: return@LaunchedEffect
@@ -154,8 +183,15 @@ class MainActivity : ComponentActivity() {
         if (perms.isNotEmpty()) permissionLauncher.launch(perms.toTypedArray())
     }
 
+    private fun shouldShowSupportAd(): Boolean =
+        System.currentTimeMillis() - getSharedPreferences(AD_PREFS, MODE_PRIVATE)
+            .getLong(AD_LAST_COMPLETED, 0L) >= SUPPORT_AD_INTERVAL_MS
+
     companion object {
         const val EXTRA_SHOW_SHEET = "show_sheet"
         const val EXTRA_BULK = "bulk_links"
+        private const val AD_PREFS = "support_ad"
+        private const val AD_LAST_COMPLETED = "last_completed"
+        private const val SUPPORT_AD_INTERVAL_MS = 60L * 60L * 1000L
     }
 }
