@@ -28,6 +28,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -157,6 +158,7 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
             )
         }
         SiteShortcutRow(onOpen = actions.openUrl)
+        ApprovedHomeBanner()
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
             when (page) {
                 0 -> YouTubeTab(actions, onDownload = sheet::open, feedChips = { FeedChips(vm) }) { top -> FeedList(vm, actions, onDownload = sheet::open, top = top) }
@@ -193,6 +195,18 @@ private fun SiteShortcutRow(onOpen: (String) -> Unit) {
             ) {
                 BrandTile(site.name, size = 34.dp, label = site.name)
             }
+        }
+    }
+}
+
+@Composable
+private fun ApprovedHomeBanner() {
+    if (!isMobilePlatform()) return
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        val format = if (maxWidth >= 728.dp) AdsterraFormat.LEADERBOARD_728X90 else AdsterraFormat.MOBILE_BANNER_320X50
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Ad", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AdsterraAd(format, Modifier.width(format.width.dp).height(format.height.dp))
         }
     }
 }
@@ -516,14 +530,29 @@ private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (Media
                 androidx.compose.foundation.lazy.grid.GridCells.Adaptive(340.dp), state = state,
                 contentPadding = PaddingValues(top = top + 10.dp, bottom = 24.dp + LocalBottomBarHeight.current),
             ) {
-                items(ui.items.size, key = { ui.items[it].url }) { i ->
-                    val item = ui.items[i]
-                    Box(Modifier.animateItem()) { VideoFeedCard(
-                        item,
-                        onClick = { actions.openItem(item) },
-                        onDownload = { onDownload(item) },
-                        onChannel = item.uploaderUrl?.let { u -> { actions.openChannel(u) } },
-                    ) }
+                ui.items.forEachIndexed { i, item ->
+                    item(key = item.url) {
+                        Box(Modifier.animateItem()) { VideoFeedCard(
+                            item,
+                            onClick = { actions.openItem(item) },
+                            onDownload = { onDownload(item) },
+                            onChannel = item.uploaderUrl?.let { u -> { actions.openChannel(u) } },
+                        ) }
+                    }
+                    if (isMobilePlatform() && (i + 1) % 8 == 0) {
+                        item(
+                            key = "adsterra-inline-${i + 1}",
+                            span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text("Ad", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                AdsterraAd(AdsterraFormat.INLINE_300X250, Modifier.width(300.dp).height(250.dp))
+                            }
+                        }
+                    }
                 }
                 if (ui.loadingMore) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { FooterLoading() }
             }

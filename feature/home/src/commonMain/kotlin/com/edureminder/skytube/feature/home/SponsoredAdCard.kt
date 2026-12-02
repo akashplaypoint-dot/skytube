@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.edureminder.skytube.core.designsystem.pressable
 
-const val ADSTERRA_SHORTS_LINK = "https://asiafilm.org/4/bcce14c4a6b8fcfdc4b906a566e19b5a"
+const val ADSTERRA_SHORTS_LINK = "https://ardance.org/4/d5c883ee8a827c8bf1fc099b732d2a29"
 
 @Composable
 fun SponsoredAdCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
