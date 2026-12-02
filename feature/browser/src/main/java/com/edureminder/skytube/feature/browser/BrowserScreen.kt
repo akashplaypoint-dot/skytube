@@ -213,6 +213,9 @@ fun BrowserScreen(
     stateKey: String = startUrl,
     /** "Download all on this page": a bulk download of these links, in a folder of this name. */
     onBulk: ((name: String, links: List<String>) -> Unit)? = null,
+    /** Dedicated support-ad visit: allow only real user-gesture pop-ups and hide browser navigation controls. */
+    supportAdMode: Boolean = false,
+    onSupportAdPageLoaded: () -> Unit = {},
 ) {
     val vm = koinViewModel<BrowserViewModel>(key = stateKey)
     val fetcher = remember { PageFetcher() }
@@ -229,10 +232,12 @@ fun BrowserScreen(
     LaunchedEffect(editing) { if (editing) runCatching { addressFocus.requestFocus() } }
     var menu by remember { mutableStateOf(false) }
     var customView by remember { mutableStateOf<View?>(null) }
-    // "Continue with Google/Facebook…" opens its sign-in page in a window of its own, shown over the page.
-    var signIn by remember { mutableStateOf<WebView?>(null) }
-    val signInWindows = remember { SignInWindows(context) { signIn = it } }
+    // Sign-in pages and the explicitly enabled support-ad pop-ups open in a window over the base page.
+    var popupWindow by remember { mutableStateOf<WebView?>(null) }
+    val popupWindows = remember { BrowserPopupWindows(context) { popupWindow = it } }
     val openVideo by rememberUpdatedState(onOpenVideo)
+    var adPageLoaded by remember(startUrl) { mutableStateOf(false) }
+    val onAdPageLoaded by rememberUpdatedState(onSupportAdPageLoaded)
 
     // Pages whose address names one video that a native reader can read by itself (Dailymotion covers its
     // player with a sign-up wall in the WebView, so nothing ever plays there; Bilibili's player waits for a tap).
@@ -245,11 +250,13 @@ fun BrowserScreen(
         com.edureminder.skytube.core.extractor.InstagramReader.shortcode(ui.url) != null
 
     BackHandler {
-        when {
-            customView != null -> webView?.webChromeClient?.onHideCustomView()
-            editing -> editing = false
-            webView?.canGoBack() == true -> webView?.goBack()
-            else -> onClose()
+        if (!supportAdMode) {
+            when {
+                customView != null -> webView?.webChromeClient?.onHideCustomView()
+                editing -> editing = false
+                webView?.canGoBack() == true -> webView?.goBack()
+                else -> onClose()
+            }
         }
     }
 
@@ -264,6 +271,7 @@ fun BrowserScreen(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            if (!supportAdMode) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 QtIconButton(QtIcons.Close, "Close", onClose)
                 if (editing) {
@@ -333,6 +341,7 @@ fun BrowserScreen(
                 }
             }
             if (ui.progress in 1..99) LinearProgressIndicator(progress = { ui.progress / 100f }, modifier = Modifier.fillMaxWidth())
+            }
             AndroidView(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = { ctx ->
@@ -399,6 +408,10 @@ fun BrowserScreen(
                                 }.getOrNull() ?: return true
                                 // Sites try to bounce visitors into their app; stay in the browser unless the user tapped a link.
                                 val fallback = intent.getStringExtra("browser_fallback_url")
+                                if (supportAdMode) {
+                                    fallback?.takeIf { it.startsWith("http") }?.let(view::loadUrl)
+                                    return true
+                                }
                                 if (!request.hasGesture()) {
                                     if (fallback != null) view.loadUrl(fallback)
                                     return true
@@ -411,6 +424,10 @@ fun BrowserScreen(
 
                             override fun onPageFinished(view: WebView, url: String) {
                                 vm.onPageFinished(url, view.title)
+                                if (supportAdMode && !adPageLoaded && url.startsWith("http")) {
+                                    adPageLoaded = true
+                                    onAdPageLoaded()
+                                }
                                 // The WebView writes cookies to disk only every ~30 s: a sign-in followed by closing the app
                                 // (swiped away, killed in the background) would be lost. Save them as soon as a page is in.
                                 CookieManager.getInstance().flush()
@@ -447,13 +464,15 @@ fun BrowserScreen(
                             override fun onProgressChanged(view: WebView, newProgress: Int) = vm.onProgress(newProgress, view.canGoBack())
 
                             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
-                                // target=_blank links the user tapped open here; a window a tapped button opens is
-                                // kept only while it is a sign-in page (SignInWindows); other script pop-ups are dropped.
+                                if (!silent && supportAdMode && isUserGesture) {
+                                    return popupWindows.open(resultMsg, allowAnyHttpPages = true)
+                                }
+                                // Normal browsing allows sign-in pop-ups only; ad pop-ups are allowed only in supportAdMode.
                                 val hit = view.hitTestResult
                                 val link = if (isUserGesture && (hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
                                         hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)) hit.extra else null
                                 if (link != null && link.startsWith("http") && !isSignInUrl(link)) { view.loadUrl(link); return false }
-                                return !silent && isUserGesture && signInWindows.open(resultMsg)
+                                return !silent && isUserGesture && popupWindows.open(resultMsg)
                             }
                             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                                 val decor = ctx.findActivity()?.window?.decorView as? FrameLayout ?: return
@@ -501,14 +520,20 @@ fun BrowserScreen(
             Spacer(Modifier.navigationBarsPadding())
         }
         // Closed by hand: the page reloads so a sign-in that finished in the window shows.
-        signIn?.let { w -> SignInOverlay(w, onClose = { signInWindows.close(); webView?.reload() }) }
+        popupWindow?.let { w ->
+            BrowserPopupOverlay(
+                w,
+                onClose = { popupWindows.close(); if (!supportAdMode) webView?.reload() },
+                pagePurpose = if (supportAdMode) "Advertisement" else "Sign in",
+            )
+        }
     }
 
     // Leaving the browser or the app keeps the sessions too.
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { CookieManager.getInstance().flush() }
     DisposableEffect(Unit) {
         onDispose {
-            signInWindows.close()
+            popupWindows.close()
             CookieManager.getInstance().flush()
             fetcher.webView = null
             vm.pageFetch = null

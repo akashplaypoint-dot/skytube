@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
             var showLaunch by rememberSaveable { mutableStateOf(savedInstanceState == null) }
             var adRequired by rememberSaveable { mutableStateOf(shouldShowSupportAd()) }
             var adStarted by rememberSaveable { mutableStateOf(false) }
+            var adTimerStarted by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if (showLaunch) {
                     delay(1_700)
@@ -102,14 +103,16 @@ class MainActivity : ComponentActivity() {
                 // screens' own handlers, so it only runs when none of them does), Android has no back gesture left to
                 // animate with its shrinking "back to home" card.
                 androidx.activity.compose.BackHandler(enabled = !showLaunch && !adRequired) { moveTaskToBack(true) }
-                AppNavHost(nav)
+                AppNavHost(nav, onSupportAdPageLoaded = { if (adStarted) adTimerStarted = true })
                 UpdatePrompt()
                 LaunchSplash(showLaunch)
                 MandatoryAdGate(
                     visible = adRequired && !showLaunch,
                     started = adStarted,
+                    timerStarted = adTimerStarted,
                     onWatch = {
                         adStarted = true
+                        adTimerStarted = false
                         nav.navigate(BrowserRoute(SUPPORT_AD_URL)) { launchSingleTop = true }
                     },
                     onComplete = {
@@ -117,7 +120,16 @@ class MainActivity : ComponentActivity() {
                             .putLong(AD_LAST_COMPLETED, System.currentTimeMillis())
                             .apply()
                         adStarted = false
+                        adTimerStarted = false
                         adRequired = false
+                        if (!nav.popBackStack(HomeRoute, inclusive = false)) {
+                            nav.navigate(HomeRoute) { launchSingleTop = true }
+                        }
+                    },
+                    onLoadTimeout = {
+                        adStarted = false
+                        adTimerStarted = false
+                        android.widget.Toast.makeText(this@MainActivity, "Advertisement could not be loaded. Please try again.", android.widget.Toast.LENGTH_LONG).show()
                         if (!nav.popBackStack(HomeRoute, inclusive = false)) {
                             nav.navigate(HomeRoute) { launchSingleTop = true }
                         }

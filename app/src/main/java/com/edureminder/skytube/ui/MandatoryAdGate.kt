@@ -1,7 +1,6 @@
 package com.edureminder.skytube.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,14 +33,21 @@ const val SUPPORT_AD_URL = "https://asiafilm.org/4/bcce14c4a6b8fcfdc4b906a566e19
 fun MandatoryAdGate(
     visible: Boolean,
     started: Boolean,
+    timerStarted: Boolean,
     onWatch: () -> Unit,
     onComplete: () -> Unit,
+    onLoadTimeout: () -> Unit,
 ) {
     if (!visible) return
 
-    var seconds by remember(started) { mutableIntStateOf(10) }
-    LaunchedEffect(started) {
+    var seconds by remember(timerStarted) { mutableIntStateOf(10) }
+    LaunchedEffect(started, timerStarted) {
         if (!started) return@LaunchedEffect
+        if (!timerStarted) {
+            delay(20_000)
+            onLoadTimeout()
+            return@LaunchedEffect
+        }
         for (value in 10 downTo 1) {
             seconds = value
             delay(1_000)
@@ -81,10 +87,9 @@ fun MandatoryAdGate(
             }
         }
     } else {
-        // The browser is visible underneath; this transparent scrim consumes taps so the required viewing period
-        // cannot be bypassed with a close/back control in the page.
+        // Keep this status chip non-interactive so taps reach the Smart Link page beneath it.
         Box(
-            Modifier.fillMaxSize().background(Color.Transparent).clickable(onClick = {}),
+            Modifier.fillMaxSize().background(Color.Transparent),
             contentAlignment = Alignment.TopCenter,
         ) {
             Surface(
@@ -94,7 +99,7 @@ fun MandatoryAdGate(
                 tonalElevation = 6.dp,
             ) {
                 Text(
-                    "Please watch the advertisement · ${seconds}s",
+                    if (timerStarted) "Please watch the advertisement · ${seconds}s" else "Opening advertisement…",
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,

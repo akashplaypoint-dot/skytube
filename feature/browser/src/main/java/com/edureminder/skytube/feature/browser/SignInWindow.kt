@@ -44,7 +44,7 @@ import com.edureminder.skytube.core.designsystem.icon.QtIcons
 internal fun browserUserAgent(webViewUa: String): String =
     webViewUa.replace("; wv)", ")").replace(Regex("""Version/\d+(\.\d+)* """), "")
 
-/** Settings both the page and a sign-in window share: same identity, same cookies (so a sign-in sticks). */
+/** Settings both the page and its popup windows share: same browser identity and cookies. */
 @SuppressLint("SetJavaScriptEnabled")
 internal fun WebView.applyBrowserSettings() {
     settings.javaScriptEnabled = true
@@ -70,23 +70,22 @@ internal fun isSignInUrl(url: String): Boolean {
 }
 
 /**
- * A window a page opened from a tap (window.open): the sign-in pop-up of "Continue with Google" and the like. It
- * shares the page's cookies, so the sign-in stays after the app is closed. Anything else (an ad pop-up) is closed
- * as soon as its address shows it isn't a sign-in.
+ * A window opened by a real page tap. Normal browsing accepts sign-in windows only; the dedicated support-ad visit may
+ * explicitly accept user-gesture HTTP pop-ups. Script pop-ups without a user gesture are never enabled.
  */
-internal class SignInWindows(private val context: Context, private val onChange: (WebView?) -> Unit) {
+internal class BrowserPopupWindows(private val context: Context, private val onChange: (WebView?) -> Unit) {
     var current: WebView? = null
         private set
 
     /** Hands the new window to the page that asked for it; false when it shouldn't open. */
-    fun open(resultMsg: Message?): Boolean {
+    fun open(resultMsg: Message?, allowAnyHttpPages: Boolean = false): Boolean {
         val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
         close()
         val window = WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             applyBrowserSettings()
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.javaScriptCanOpenWindowsAutomatically = !allowAnyHttpPages
             webChromeClient = object : WebChromeClient() {
                 // The sign-in page closes itself when it's done; the page behind then knows the user.
                 override fun onCloseWindow(window: WebView) = close()
@@ -97,7 +96,7 @@ internal class SignInWindows(private val context: Context, private val onChange:
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     if (checked || !url.startsWith("http")) return
                     checked = true
-                    if (!isSignInUrl(url)) close()
+                    if (!allowAnyHttpPages && !isSignInUrl(url)) close()
                 }
 
                 // Other apps (intent:, market:) stay closed from here.
@@ -124,16 +123,16 @@ internal class SignInWindows(private val context: Context, private val onChange:
     }
 }
 
-/** The sign-in window over the page, with its own close button; Back goes back inside it first. */
+/** A popup page over the browser, with its own close button; Back goes back inside it first. */
 @Composable
-internal fun SignInOverlay(window: WebView, onClose: () -> Unit) {
+internal fun BrowserPopupOverlay(window: WebView, onClose: () -> Unit, pagePurpose: String = "Sign in") {
     var title by remember(window) { mutableStateOf(Urls.host(window.url.orEmpty()).orEmpty()) }
     BackHandler { if (window.canGoBack()) window.goBack() else onClose() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            QtIconButton(QtIcons.Close, "Close sign-in", onClose)
+            QtIconButton(QtIcons.Close, "Close $pagePurpose", onClose)
             Column(Modifier.padding(start = 4.dp)) {
-                Text("Sign in", style = MaterialTheme.typography.titleMedium)
+                Text(pagePurpose, style = MaterialTheme.typography.titleMedium)
                 if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

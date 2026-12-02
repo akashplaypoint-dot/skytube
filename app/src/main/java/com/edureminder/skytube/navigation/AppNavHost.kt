@@ -67,6 +67,7 @@ import com.edureminder.skytube.feature.gallery.ViewerScreen
 import com.edureminder.skytube.feature.gallery.editor.PhotoEditorScreen
 import com.edureminder.skytube.player.GalleryPlayerActivity
 import com.edureminder.skytube.player.FloatingPlayerActivity
+import com.edureminder.skytube.ui.SUPPORT_AD_URL
 import com.edureminder.skytube.core.designsystem.LocalBottomBarHidden
 import com.edureminder.skytube.core.designsystem.QtEasing
 import androidx.compose.animation.core.tween
@@ -112,7 +113,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun AppNavHost(nav: NavHostController) {
+fun AppNavHost(nav: NavHostController, onSupportAdPageLoaded: () -> Unit = {}) {
     val router = koinInject<UrlRouter>()
     val context = androidx.compose.ui.platform.LocalContext.current
     val library = koinInject<LibraryRepository>()
@@ -449,14 +450,17 @@ fun AppNavHost(nav: NavHostController) {
             }
             composable<BrowserRoute> { e ->
                 val r = e.toRoute<BrowserRoute>()
+                val supportAdMode = r.url == SUPPORT_AD_URL
                 BrowserScreen(
                     r.url,
                     autoDownload = r.autoDownload,
-                    onClose = nav::popBackStack,
+                    onClose = { if (!supportAdMode) nav.popBackStack() },
                     onOpenVideo = { nav.navigate(VideoRoute(it)) },
                     onOpenHistory = { nav.navigate(BrowserHistoryRoute) },
                     onOpenBookmarks = { nav.navigate(BookmarksRoute) },
                     onBulk = { name, links -> nav.navigate(BulkRoute(links.joinToString("\n"), name)) },
+                    supportAdMode = supportAdMode,
+                    onSupportAdPageLoaded = onSupportAdPageLoaded,
                 )
             }
             composable<ReelsRoute> {
