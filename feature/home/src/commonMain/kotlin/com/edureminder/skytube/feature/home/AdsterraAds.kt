@@ -44,7 +44,7 @@ internal object AdManager {
     var config by mutableStateOf(AdManagerConfig())
         private set
 
-    fun setConfig(value: AdManagerConfig) { config = value }
+    fun applyConfig(value: AdManagerConfig) { config = value }
 
     fun isEnabled(format: AdsterraFormat): Boolean = config.adsterraEnabled && when (format) {
         AdsterraFormat.TALL_160X300 -> config.banner160x300Enabled

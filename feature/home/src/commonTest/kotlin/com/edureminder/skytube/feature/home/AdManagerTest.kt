@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class AdManagerTest {
     @AfterTest
     fun resetConfig() {
-        AdManager.setConfig(AdManagerConfig())
+        AdManager.applyConfig(AdManagerConfig())
     }
 
     @Test
@@ -34,7 +34,7 @@ class AdManagerTest {
 
     @Test
     fun eachFormatCanBeDisabledIndependently() {
-        AdManager.setConfig(AdManagerConfig(banner320x50Enabled = false, smartlinkEnabled = false))
+        AdManager.applyConfig(AdManagerConfig(banner320x50Enabled = false, smartlinkEnabled = false))
 
         assertFalse(AdManager.isEnabled(AdsterraFormat.MOBILE_BANNER_320X50))
         assertTrue(AdManager.isEnabled(AdsterraFormat.INLINE_300X250))
@@ -67,7 +67,7 @@ class AdManagerTest {
 
     @Test
     fun networkMasterSwitchDisablesEveryAdsterraUnit() {
-        AdManager.setConfig(AdManagerConfig(adsterraEnabled = false))
+        AdManager.applyConfig(AdManagerConfig(adsterraEnabled = false))
 
         assertFalse(AdManager.isEnabled(AdsterraFormat.MOBILE_BANNER_320X50))
         assertFalse(AdManager.isEnabled(AdsterraFormat.INLINE_300X250))
