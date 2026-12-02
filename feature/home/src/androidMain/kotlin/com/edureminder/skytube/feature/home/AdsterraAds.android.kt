@@ -14,7 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.util.concurrent.atomic.AtomicLong
 
 @Composable
-internal actual fun AdsterraAd(format: AdsterraFormat, modifier: Modifier) {
+internal actual fun AdsterraAdPlatform(format: AdsterraFormat, modifier: Modifier) {
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -46,7 +46,7 @@ internal actual fun AdsterraAd(format: AdsterraFormat, modifier: Modifier) {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         if (!request.isForMainFrame) return false
                         val uri = request.url
-                        val wasTapped = SystemClock.elapsedRealtime() - lastUserTouch.get() < 3_000L
+                        val wasTapped = request.hasGesture() && SystemClock.elapsedRealtime() - lastUserTouch.get() < 3_000L
                         if (wasTapped && (uri.scheme == "https" || uri.scheme == "http")) {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))

@@ -354,7 +354,7 @@ private fun Results(
                 // so a picture is never taller than the window. Channels and playlists keep a full-width row.
                 LazyVerticalGrid(GridCells.Adaptive(340.dp), state = state, contentPadding = PaddingValues(top = top + 6.dp, bottom = bottom)) {
                     ui.items.forEachIndexed { index, media ->
-                        if (index > 0 && index % 10 == 0) item(
+                        if (AdManager.shouldShowSearchSmartlink(index)) item(
                             key = "adsterra-search-$index", span = { GridItemSpan(maxLineSpan) },
                         ) {
                             SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
@@ -399,7 +399,7 @@ private fun ShortsFeed(
             contentPadding = PaddingValues(top = top, bottom = bottom),
         ) {
             ui.items.forEachIndexed { index, media ->
-                if (index > 0 && index % 5 == 0) item(key = "adsterra-sponsored-$index") {
+                if (AdManager.shouldShowShortsSmartlink(index)) item(key = "adsterra-sponsored-$index") {
                     SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
                 }
                 item(key = media.url) {

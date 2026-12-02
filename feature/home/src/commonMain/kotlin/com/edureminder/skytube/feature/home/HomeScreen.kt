@@ -203,10 +203,17 @@ private fun SiteShortcutRow(onOpen: (String) -> Unit) {
 private fun ApprovedHomeBanner() {
     if (!isMobilePlatform) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        val format = if (maxWidth >= 728.dp) AdsterraFormat.LEADERBOARD_728X90 else AdsterraFormat.MOBILE_BANNER_320X50
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Ad", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AdsterraAd(format, Modifier.width(format.width.dp).height(format.height.dp))
+        val preferred = if (maxWidth >= 728.dp) AdsterraFormat.LEADERBOARD_728X90 else AdsterraFormat.MOBILE_BANNER_320X50
+        val format = when {
+            AdManager.isEnabled(preferred) -> preferred
+            AdManager.isEnabled(AdsterraFormat.MOBILE_BANNER_320X50) -> AdsterraFormat.MOBILE_BANNER_320X50
+            else -> null
+        }
+        if (format != null) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Ad", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AdsterraAd(format, Modifier.width(format.width.dp).height(format.height.dp))
+            }
         }
     }
 }
@@ -539,7 +546,7 @@ private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (Media
                             onChannel = item.uploaderUrl?.let { u -> { actions.openChannel(u) } },
                         ) }
                     }
-                    if (isMobilePlatform && (i + 1) % 8 == 0) {
+                    if (isMobilePlatform && AdManager.shouldShowFeedAd(i + 1)) {
                         item(
                             key = "adsterra-inline-${i + 1}",
                             span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },

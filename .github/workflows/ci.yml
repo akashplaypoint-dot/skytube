@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: Run unit and desktop tests in addition to building the APK
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -43,7 +49,7 @@ jobs:
           retention-days: 1
 
       - name: Unit tests
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         # Android modules, the shared (multiplatform) modules on Android and desktop, and the desktop app itself.
         run: ./gradlew testDebugUnitTest testAndroidHostTest desktopTest :desktopApp:compileKotlinDesktop --stacktrace
 

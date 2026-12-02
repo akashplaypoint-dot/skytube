@@ -18,6 +18,7 @@ const val ADSTERRA_SHORTS_LINK = "https://ardance.org/4/d5c883ee8a827c8bf1fc099b
 
 @Composable
 fun SponsoredAdCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (!AdManager.isSmartlinkEnabled()) return
     Column(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
             .clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
