@@ -201,7 +201,7 @@ private fun SiteShortcutRow(onOpen: (String) -> Unit) {
 
 @Composable
 private fun ApprovedHomeBanner() {
-    if (!isMobilePlatform()) return
+    if (!isMobilePlatform) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         val format = if (maxWidth >= 728.dp) AdsterraFormat.LEADERBOARD_728X90 else AdsterraFormat.MOBILE_BANNER_320X50
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -539,7 +539,7 @@ private fun FeedList(vm: HomeViewModel, actions: HomeActions, onDownload: (Media
                             onChannel = item.uploaderUrl?.let { u -> { actions.openChannel(u) } },
                         ) }
                     }
-                    if (isMobilePlatform() && (i + 1) % 8 == 0) {
+                    if (isMobilePlatform && (i + 1) % 8 == 0) {
                         item(
                             key = "adsterra-inline-${i + 1}",
                             span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
