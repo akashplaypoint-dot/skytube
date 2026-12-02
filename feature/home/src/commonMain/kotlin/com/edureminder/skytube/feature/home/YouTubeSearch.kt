@@ -353,12 +353,7 @@ private fun Results(
                 // One full-width card per row on phones; on tablets and desktop windows as many ~340dp cards as fit,
                 // so a picture is never taller than the window. Channels and playlists keep a full-width row.
                 LazyVerticalGrid(GridCells.Adaptive(340.dp), state = state, contentPadding = PaddingValues(top = top + 6.dp, bottom = bottom)) {
-                    ui.items.forEachIndexed { index, media ->
-                        if (AdManager.shouldShowSearchSmartlink(index)) item(
-                            key = "adsterra-search-$index", span = { GridItemSpan(maxLineSpan) },
-                        ) {
-                            SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
-                        }
+                    ui.items.forEach { media ->
                         item(key = media.url, span = { if (media.kind == ItemKind.VIDEO) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) {
                             Box(Modifier.animateItem()) {
                                 if (media.kind == ItemKind.VIDEO) VideoFeedCard(
@@ -398,10 +393,7 @@ private fun ShortsFeed(
             flingBehavior = fling,
             contentPadding = PaddingValues(top = top, bottom = bottom),
         ) {
-            ui.items.forEachIndexed { index, media ->
-                if (AdManager.shouldShowShortsSmartlink(index)) item(key = "adsterra-sponsored-$index") {
-                    SponsoredAdCard(onClick = { actions.openUrl(ADSTERRA_SHORTS_LINK) })
-                }
+            ui.items.forEach { media ->
                 item(key = media.url) {
                     ShortsFeedCard(
                         media, Modifier.fillMaxWidth().height(itemHeight),
