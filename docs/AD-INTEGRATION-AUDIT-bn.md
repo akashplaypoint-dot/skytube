@@ -3,7 +3,7 @@
 **অডিট তারিখ:** ২ ডিসেম্বর ২০২৬  
 **নেটওয়ার্ক:** Adsterra (ব্যবহারকারীর দেওয়া একমাত্র নেটওয়ার্ক)  
 **ইন্টিগ্রেশন branch:** `manus/adsterra-integration-20261202`  
-**Source revision:** `61fb4bb` (`Avoid ad config setter JVM clash`)  
+**সফল CI revision:** `52c34dc`
 **সীমা:** এই কাজ feature branch-এ হয়েছে; `main`-এ merge/push করা হয়নি।
 
 ## সারাংশ
@@ -64,9 +64,9 @@ Banner-এর supplied JavaScript শুধু banner slot-এর নিজস�
 
 ## Central switches ও tests
 
-`AdManagerTest.kt`-এ default allow/deny, per-format switch, master switch, feed cadence/cap এবং Smartlink cadence/cap পরীক্ষা যুক্ত আছে। CI run [46853908255](https://github.com/akashplaypoint-dot/skytube/actions/runs/46853908255)-এ **debug APK build ও upload pass** করেছে; কিন্তু aggregate test step **fail** করেছে কারণ unrelated `:core:data:desktopTest`-ийн `PromoGamesParseTest.parsesEnabledGamesAndDefaultsTheStoreUrl`-এ `expected:[arrow] but was:[]` assertion ব্যর্থ হয়েছে (`PromoGamesParseTest.kt:18`)। ওই aggregate run-এ `feature:home`-এর test result দেখা যায়নি; local targeted test run-ও Gradle-এর Java 21 toolchain detection-এ আটকে গেছে। ফলে ad manager tests pass করেছে—এ দাবি করা হচ্ছে না।
+`AdManagerTest.kt`-এ default allow/deny, per-format switch, master switch, feed cadence/cap এবং Smartlink cadence/cap পরীক্ষা যুক্ত আছে। CI run [46856789581](https://github.com/akashplaypoint-dot/skytube/actions/runs/46856789581)-এ `:feature:home:desktopTest` **pass** করেছে; একই run-এ debug APK/AAB build ও upload-ও pass। আলাদা aggregate suite run [46853908255](https://github.com/akashplaypoint-dot/skytube/actions/runs/46853908255)-এ test step **fail** করেছিল unrelated `:core:data:desktopTest`-এর `PromoGamesParseTest.parsesEnabledGamesAndDefaultsTheStoreUrl` test-এ: `expected:[arrow] but was:[]` (`PromoGamesParseTest.kt:18`)। শেষ সফল run-এ aggregate suite চালানো হয়নি; তাই ঐ বিদ্যমান `core:data` failure-কে fixed বলা হচ্ছে না।
 
-CI-তে তিনটি debug APK variant তৈরি হয়েছে: arm64-v8a, armeabi-v7a, universal. এগুলো **debug build**, Play Store release নয়। APK build সফল হওয়া মানে live ad serve/click, actual Android-device display, offline fallback, video playback বা download regression end-to-end যাচাই হয়েছে—এমন নয়। AAB এই run-এ build/upload করা হয়নি।
+সফল CI run-এ তিনটি debug APK variant তৈরি হয়েছে: arm64-v8a, armeabi-v7a, universal; এবং একটি debug AAB তৈরি/upload হয়েছে। এগুলো **debug build**, Play Store release-ready নয়। Build/test pass হওয়া মানে live ad serve/click, actual Android-device display, offline fallback, video playback বা download regression end-to-end যাচাই হয়েছে—এমন নয়; এসব device/network test করা হয়নি।
 
 ## তথ্যসূত্র
 
