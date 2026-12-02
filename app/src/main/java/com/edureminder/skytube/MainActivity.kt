@@ -17,6 +17,7 @@ import com.edureminder.skytube.core.playerui.PipState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
@@ -38,7 +39,9 @@ import com.edureminder.skytube.core.navigation.VideoRoute
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.edureminder.skytube.navigation.UrlRouter
 import com.edureminder.skytube.ui.AppTheme
+import com.edureminder.skytube.ui.LaunchSplash
 import com.edureminder.skytube.ui.isDark
+import kotlinx.coroutines.delay
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -68,6 +71,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val s by settings.settings.collectAsStateWithLifecycle(AppSettings())
             val nav = rememberNavController()
+            var showLaunch by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+            LaunchedEffect(Unit) {
+                if (showLaunch) {
+                    delay(1_700)
+                    showLaunch = false
+                }
+            }
             val dark = s.isDark()
             // Again after rotation too (full-screen video): it resets the bars' style.
             val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
@@ -80,9 +90,10 @@ class MainActivity : ComponentActivity() {
                 // Back on the first screen: leave like the home button would. Handled here (registered before the
                 // screens' own handlers, so it only runs when none of them does), Android has no back gesture left to
                 // animate with its shrinking "back to home" card.
-                androidx.activity.compose.BackHandler { moveTaskToBack(true) }
+                androidx.activity.compose.BackHandler(enabled = !showLaunch) { moveTaskToBack(true) }
                 AppNavHost(nav)
                 UpdatePrompt()
+                LaunchSplash(showLaunch)
             }
             LaunchedEffect(pendingIntent) {
                 val i = pendingIntent ?: return@LaunchedEffect
