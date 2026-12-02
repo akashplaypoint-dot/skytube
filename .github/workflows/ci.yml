@@ -11,6 +11,16 @@ on:
         required: false
         type: boolean
         default: false
+      run_ad_tests:
+        description: Run focused home-module ad configuration tests
+        required: false
+        type: boolean
+        default: false
+      build_debug_aab:
+        description: Build and upload a debug AAB (not Play Store release-ready)
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -39,6 +49,10 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Build debug AAB
+        if: github.event_name == 'workflow_dispatch' && inputs.build_debug_aab
+        run: ./gradlew :app:bundleDebug --stacktrace
+
       - name: Upload debug APK
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -47,6 +61,19 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 1
+
+      - name: Upload debug AAB
+        if: github.event_name == 'workflow_dispatch' && inputs.build_debug_aab
+        uses: actions/upload-artifact@v4
+        with:
+          name: skytube-debug-aab-not-play-ready
+          path: app/build/outputs/bundle/debug/*.aab
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Focused ad manager tests
+        if: github.event_name == 'workflow_dispatch' && inputs.run_ad_tests
+        run: ./gradlew :feature:home:testDebugUnitTest :feature:home:desktopTest --stacktrace
 
       - name: Unit tests
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
