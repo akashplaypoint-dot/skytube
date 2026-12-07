@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +96,7 @@ internal class LiveTvViewModel : ViewModel() {
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
-            _state.value = _state.value.copy(loading = true, error = null)
+            _state.value = LiveTvState(loading = true, loadedUrl = source)
             runCatching {
                 val request = Request.Builder().url(source).header("User-Agent", "SkyTube Live TV").build()
                 client.newCall(request).execute().use { response ->
@@ -122,8 +123,13 @@ internal fun LiveTvScreen(
     vm: LiveTvViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val playlistPrefs = remember(context) { context.getSharedPreferences("live_tv_playlists", 0) }
+    val savedPlaylists = remember(playlistPrefs) {
+        mutableStateOf(playlistPrefs.getStringSet("urls", null)?.toSet()?.plus(DEFAULT_PLAYLIST_URL) ?: setOf(DEFAULT_PLAYLIST_URL))
+    }
     var playlistUrl by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
-    var playlistDraft by remember { mutableStateOf(DEFAULT_PLAYLIST_URL) }
+    var playlistDraft by remember { mutableStateOf("") }
     var showPlaylistDialog by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
@@ -191,14 +197,51 @@ internal fun LiveTvScreen(
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("PLAYLISTS", color = Color(0xFF8A95A6), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
             OutlinedButton(
-                onClick = { playlistDraft = playlistUrl; showPlaylistDialog = true },
+                onClick = { playlistDraft = ""; showPlaylistDialog = true },
                 enabled = !state.loading,
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-            ) { Text("Source: Database 1", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text("+ Add playlist") }
             Spacer(Modifier.width(8.dp))
             Text("${state.channels.size} Channels", color = liveBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(items = savedPlaylists.value.sorted(), key = { it }) { url ->
+                val selected = playlistUrl == url
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        playlistUrl = url
+                        vm.load(url)
+                    },
+                    label = {
+                        Text(
+                            runCatching { android.net.Uri.parse(url).host?.removePrefix("www.") }.getOrNull() ?: "Playlist",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingIcon = if (url != DEFAULT_PLAYLIST_URL) ({
+                        IconButton(onClick = {
+                            val updated = savedPlaylists.value - url
+                            savedPlaylists.value = updated
+                            playlistPrefs.edit().putStringSet("urls", updated).apply()
+                            if (playlistUrl == url) {
+                                playlistUrl = updated.firstOrNull() ?: DEFAULT_PLAYLIST_URL
+                                vm.load(playlistUrl)
+                            }
+                        }, modifier = Modifier.size(22.dp)) {
+                            Icon(QtIcons.Close, "Remove playlist", modifier = Modifier.size(14.dp))
+                        }
+                    }) else null,
+                )
+            }
         }
 
         LazyRow(
@@ -249,10 +292,10 @@ internal fun LiveTvScreen(
         val validUrl = playlistDraft.trim().startsWith("http://") || playlistDraft.trim().startsWith("https://")
         AlertDialog(
             onDismissRequest = { if (!state.loading) showPlaylistDialog = false },
-            title = { Text("Change source") },
+            title = { Text("Add playlist") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Paste an M3U or M3U8 playlist URL.")
+                    Text("Add an M3U or M3U8 playlist URL. Only add streams you have permission to watch.")
                     OutlinedTextField(
                         value = playlistDraft,
                         onValueChange = { playlistDraft = it },
@@ -265,9 +308,16 @@ internal fun LiveTvScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = { playlistUrl = playlistDraft.trim(); showPlaylistDialog = false; vm.load(playlistUrl) },
+                    onClick = {
+                        playlistUrl = playlistDraft.trim()
+                        val updated = savedPlaylists.value + playlistUrl
+                        savedPlaylists.value = updated
+                        playlistPrefs.edit().putStringSet("urls", updated).apply()
+                        showPlaylistDialog = false
+                        vm.load(playlistUrl)
+                    },
                     enabled = validUrl && !state.loading,
-                ) { if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Load source") }
+                ) { if (state.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Save & load") }
             },
             dismissButton = { TextButton(onClick = { showPlaylistDialog = false }, enabled = !state.loading) { Text("Cancel") } },
         )
