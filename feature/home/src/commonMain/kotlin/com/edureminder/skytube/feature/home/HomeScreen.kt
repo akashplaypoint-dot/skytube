@@ -13,11 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.unit.IntOffset
 import com.edureminder.skytube.core.designsystem.IconTile
-import com.edureminder.skytube.core.designsystem.QtIconButton
 import com.edureminder.skytube.core.designsystem.pressable
 import com.edureminder.skytube.core.ui.centeringPadding
 import com.edureminder.skytube.core.ui.isMobilePlatform
@@ -56,8 +52,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -71,8 +65,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.edureminder.skytube.core.common.Urls
@@ -117,9 +116,8 @@ class HomeActions(
     val openLocalPlaylist: (Long) -> Unit = {},
 )
 
-// YouTube and Music remain available as pages, but are intentionally omitted from the top row.
+// YouTube and Music remain available as pages; the top row is reserved for the requested site shortcuts.
 private val pages = listOf("YouTube", "Search", "Music", "More")
-private val tabs = listOf("Search", "More")
 
 @Composable
 fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
@@ -142,22 +140,16 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
         }
     }
 
-    val pagePosition = pager.currentPage + pager.currentPageOffsetFraction
-    val topRowPosition = when {
-        pagePosition <= 1f -> 0f
-        pagePosition >= 2f -> 1f
-        else -> pagePosition - 1f
-    }
     Column(modifier.fillMaxSize()) {
         com.edureminder.skytube.core.ui.MaxWidth(640.dp) {
-            HomeTabs(
-                position = topRowPosition,
-                onSelect = { i -> scope.launch { pager.animateScrollToPage(if (i == 0) 1 else 3) } },
-                onSearch = { actions.openSearch("") },
+            SiteShortcutRow(
+                onOpen = actions.openUrl,
+                onMore = { scope.launch { pager.animateScrollToPage(3) } },
             )
+            HomeBrandWordmark()
+            HomeSearchBar(onSearch = { actions.openSearch("") })
         }
-        SiteShortcutRow(onOpen = actions.openUrl)
-        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 0) { page ->
             when (page) {
                 0 -> YouTubeTab(actions, onDownload = sheet::open, feedChips = { FeedChips(vm) }) { top -> FeedList(vm, actions, onDownload = sheet::open, top = top) }
                 1 -> DiscoverTab(vm, actions, onDownload = sheet::open, onSeeTrending = { scope.launch { pager.animateScrollToPage(0) } }, onSeeMusic = { scope.launch { pager.animateScrollToPage(2) } })
@@ -170,74 +162,98 @@ fun HomeScreen(actions: HomeActions, modifier: Modifier = Modifier) {
 
 private data class HomeSiteShortcut(val name: String, val url: String)
 
-/** Small, logo-only shortcuts stay under the home tabs while the feed remains the main focus. */
+/** Primary social sites and More stay visible at the top of every Home page. */
 @Composable
-private fun SiteShortcutRow(onOpen: (String) -> Unit) {
+private fun SiteShortcutRow(onOpen: (String) -> Unit, onMore: () -> Unit) {
     val sites = listOf(
         HomeSiteShortcut("YouTube", com.edureminder.skytube.core.model.BUILT_IN_YOUTUBE_URL),
         HomeSiteShortcut("Facebook", "https://m.facebook.com/"),
-        HomeSiteShortcut("Instagram", "https://www.instagram.com/"),
         HomeSiteShortcut("TikTok", "https://www.tiktok.com/"),
+        HomeSiteShortcut("Instagram", "https://www.instagram.com/"),
     )
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         sites.forEach { site ->
             Box(
-                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(14.dp))
                     .semantics { contentDescription = site.name }
                     .clickable(role = Role.Button, onClickLabel = "Open ${site.name}") { onOpen(site.url) },
                 contentAlignment = Alignment.Center,
             ) {
-                BrandTile(site.name, size = 34.dp, label = site.name)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    BrandTile(site.name, size = 32.dp, label = site.name)
+                    Text(site.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+                }
             }
+        }
+        Column(
+            Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(14.dp))
+                .semantics { contentDescription = "More sites" }
+                .clickable(role = Role.Button, onClickLabel = "Open More sites", onClick = onMore),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        ) {
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                Icon(QtIcons.MoreHoriz, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
+            }
+            Text("More", style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
         }
     }
 }
 
-/** Text tabs with a gradient pill indicator that glides between them while swiping. */
+private val SearchButtonRed = Color(0xFFE53945)
+
 @Composable
-private fun HomeTabs(position: Float, onSelect: (Int) -> Unit, onSearch: () -> Unit) {
-    val brand = LocalQtExtras.current.brand
-    var widths by remember { mutableStateOf(List(tabs.size) { 0 }) }
-    var offsets by remember { mutableStateOf(List(tabs.size) { 0 }) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            tabs.forEachIndexed { i, title ->
-                val active = kotlin.math.abs(position - i) < 0.5f
-                Box(
-                    Modifier.weight(1f).height(44.dp).onGloballyPositioned { c ->
-                        widths = widths.toMutableList().also { it[i] = c.size.width }
-                        offsets = offsets.toMutableList().also { it[i] = c.positionInParent().x.toInt() }
-                    }.clip(RoundedCornerShape(14.dp)).pressable(scaleDown = 0.94f, onClick = { onSelect(i) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        title, style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            QtIconButton(
-                icon = QtIcons.Search,
-                contentDescription = "Search",
-                onClick = onSearch,
-                modifier = Modifier.padding(start = 4.dp),
-            )
+private fun HomeSearchBar(onSearch: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).height(56.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+            .pressable(scaleDown = 0.985f, onClick = onSearch)
+            .padding(start = 18.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(QtIcons.Download, null, tint = SearchButtonRed, modifier = Modifier.size(22.dp))
+        Text(
+            "Search to download",
+            Modifier.weight(1f).padding(horizontal = 12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+        )
+        Box(Modifier.size(44.dp).clip(CircleShape).background(SearchButtonRed), contentAlignment = Alignment.Center) {
+            Icon(QtIcons.Search, "Search", tint = Color.White, modifier = Modifier.size(23.dp))
         }
-        // Indicator interpolates between tab centres as the pager moves.
-        val lo = position.toInt().coerceIn(0, tabs.lastIndex)
-        val hi = (lo + 1).coerceAtMost(tabs.lastIndex)
-        val f = position - lo
-        val center = (offsets[lo] + widths[lo] / 2f) * (1 - f) + (offsets[hi] + widths[hi] / 2f) * f
-        val pillW = with(density) { 22.dp.toPx() }
+    }
+}
+
+@Composable
+private fun HomeBrandWordmark() {
+    val skyBlue = Color(0xFF168BE8)
+    val tubeRed = Color(0xFFE53945)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = skyBlue, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic)) {
+                    append("Sky")
+                }
+                withStyle(SpanStyle(color = tubeRed, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic)) {
+                    append("Tube")
+                }
+            },
+            style = BrandTitle,
+            textAlign = TextAlign.Center,
+        )
         Box(
-            Modifier.align(Alignment.BottomStart).offset { IntOffset((center - pillW / 2).toInt(), 0) }
-                .size(22.dp, 4.dp).clip(RoundedCornerShape(50)).background(brand),
+            Modifier.padding(top = 1.dp).width(108.dp).height(3.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(skyBlue, tubeRed))),
         )
     }
 }
