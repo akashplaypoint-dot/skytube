@@ -107,7 +107,7 @@ private val tabs = listOf(
     NavTab(HomeRoute, "Download", QtIcons.Download, QtIcons.Download),
     NavTab(HomeRoute, "Reels", QtIcons.Movie, QtIcons.Movie),
     NavTab(LiveTvRoute, "Live TV", QtIcons.Videocam, QtIcons.Videocam),
-    NavTab(GalleryRoute, "Gallery", QtIcons.Gallery, QtIcons.GalleryFilled),
+    NavTab(GalleryRoute, "Gallery", QtIcons.PhotoAlbum, QtIcons.GalleryFilled),
     NavTab(SettingsRoute, "Settings", QtIcons.Settings, QtIcons.SettingsFilled),
 )
 

@@ -64,7 +64,9 @@ fun FloatingNavBar(
             tabs.forEachIndexed { index, tab ->
                 val isSelected = index == selected
                 val badge = badges[index] ?: 0
-                val activeColor = if (ex.isDark) ex.brandStart else MaterialTheme.colorScheme.primary
+                val activeColor = if (ex.isDark) Color.White else Color(0xFF17191D)
+                val inactiveColor = if (ex.isDark) Color.White.copy(alpha = 0.58f) else Color(0xFF777B83)
+                val selectedSurface = if (ex.isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.07f)
                 Box(
                     Modifier.weight(1f).size(44.dp).clip(CircleShape)
                         .pressable(scaleDown = 0.96f, role = Role.Tab, onClick = {
@@ -79,14 +81,14 @@ fun FloatingNavBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(36.dp).clip(CircleShape)
-                        .background(if (isSelected) activeColor.copy(alpha = 0.16f) else Color.Transparent),
+                        .background(if (isSelected) selectedSurface else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = if (isSelected) tab.selectedIcon else tab.icon,
                             contentDescription = null,
-                            tint = if (isSelected) activeColor else if (ex.isDark) Color.White.copy(alpha = 0.62f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+                            tint = if (isSelected) activeColor else inactiveColor,
+                            modifier = Modifier.size(if (isSelected) 22.dp else 21.dp),
                         )
                     }
                     if (badge > 0) Box(
