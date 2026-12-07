@@ -59,10 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.edureminder.skytube.core.common.Format
-import com.edureminder.skytube.core.designsystem.IconTile
 import com.edureminder.skytube.core.designsystem.LocalQtExtras
 import com.edureminder.skytube.core.designsystem.QtChip
-import com.edureminder.skytube.core.designsystem.QtColors
 import com.edureminder.skytube.core.designsystem.QtIconButton
 import com.edureminder.skytube.core.designsystem.icon.QtIcons
 import com.edureminder.skytube.core.designsystem.pressable
@@ -330,7 +328,7 @@ fun FileThumb(task: DownloadTask, modifier: Modifier) {
             task.type == ContentType.VIDEO && file.exists() -> file
             else -> null
         }
-        Icon(if (task.type == ContentType.AUDIO) QtIcons.MusicNote else QtIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (task.type == ContentType.AUDIO) QtIcons.MusicNote else QtIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.onSurface)
         if (model != null) AsyncImage(model, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         if (task.type == ContentType.AUDIO && model != null) Box(
             Modifier.align(Alignment.BottomStart).padding(5.dp).size(20.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
@@ -375,10 +373,10 @@ private fun DoneRow(task: DownloadTask, watched: Float?, selected: Boolean?, onC
         }
         if (selected != null) Box(
             Modifier.padding(end = 10.dp).size(24.dp).clip(CircleShape)
-                .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
-                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent),
+                .border(2.dp, if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, CircleShape)
+                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent),
             contentAlignment = Alignment.Center,
-        ) { if (selected) Icon(QtIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp)) }
+        ) { if (selected) Icon(QtIcons.Check, null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp)) }
         else QtIconButton(QtIcons.MoreVert, "More", onMore, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -410,25 +408,32 @@ private fun ItemMenu(
         }
         HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
         fun go(a: () -> Unit) = { a(); onDismiss() }
-        MenuRow(QtIcons.Lock, "Move to Hidden", Color(0xFFFF5C93), go(onVault))
+        MenuRow(QtIcons.Lock, "Move to Hidden", go(onVault))
         if (task.type == ContentType.VIDEO) {
-            MenuRow(QtIcons.Headphones, "Play as audio", Color(0xFF9B7BFF), go(onListen))
-            MenuRow(QtIcons.AudioFile, "Convert to audio", Color(0xFFFF8A3D), go(onConvert))
+            MenuRow(QtIcons.Headphones, "Play as audio", go(onListen))
+            MenuRow(QtIcons.AudioFile, "Convert to audio", go(onConvert))
         }
-        MenuRow(QtIcons.Share, "Share", QtColors.Success, go(onShare))
-        MenuRow(QtIcons.OpenInNew, "Open with other app", Color(0xFF4C8DFF), go(onOpenWith))
-        MenuRow(QtIcons.Delete, "Delete file", MaterialTheme.colorScheme.error, go(onDelete))
+        MenuRow(QtIcons.Share, "Share", go(onShare))
+        MenuRow(QtIcons.OpenInNew, "Open with other app", go(onOpenWith))
+        MenuRow(QtIcons.Delete, "Delete file", go(onDelete))
         Spacer(Modifier.navigationBarsPadding().height(12.dp))
     }
 }
 
 @Composable
-private fun MenuRow(icon: ImageVector, text: String, tint: Color, onClick: () -> Unit) {
+private fun MenuRow(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).pressable(scaleDown = 0.98f, onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTile(icon, tint = tint, size = 38.dp)
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(21.dp))
+        }
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 16.dp))
     }
 }
