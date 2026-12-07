@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +79,7 @@ fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit) {
         Box(Modifier.fillMaxSize().padding(pad)) {
             when {
                 pin == "loading" -> LoadingBox()
-                protection == null || changing -> HiddenSetup(vm) { changing = false }
+                protection == null || changing -> HiddenSetup(vm, onDone = { changing = false })
                 !unlocked -> when (protection!!.method) {
                     HiddenAuthMethod.PIN -> {
                         val legacy = pin != "loading" && !pin.orEmpty().startsWith("PIN|")
@@ -100,38 +104,55 @@ fun VaultScreen(onBack: () -> Unit, onOpenPlayer: () -> Unit) {
 @Composable
 private fun HiddenSetup(vm: VaultViewModel, onDone: () -> Unit) {
     var method by remember { mutableStateOf(HiddenAuthMethod.PIN) }
-    val question = remember { "What is 7 + 8?" }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Icon(QtIcons.Lock, null, Modifier.size(52.dp), tint = MaterialTheme.colorScheme.primary)
         Text("Protect Hidden", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
         Text("Choose how private files should be unlocked.", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
-        HiddenAuthMethod.entries.forEach { option ->
+        listOf(HiddenAuthMethod.PIN, HiddenAuthMethod.PATTERN).forEach { option ->
             TextButton(onClick = { method = option }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (method == option) "✓  ${option.label}" else option.label)
             }
         }
-        when (method) {
-            HiddenAuthMethod.PIN -> PinPad("Create a 6-digit password", confirmStep = true, digits = 6) { vm.setProtection(method, it); onDone(); true }
-            HiddenAuthMethod.PATTERN -> PatternPad("Create a pattern", confirmStep = true) { vm.setProtection(method, it); onDone(); true }
-            HiddenAuthMethod.MATH -> {
-                Text(question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
-                PinPad("Enter the answer", digits = 2) { vm.setProtection(method, it, question); onDone(); true }
-            }
-            HiddenAuthMethod.BIOMETRIC -> {
-                Text("The phone's enrolled fingerprint or face will protect Hidden.", textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
-                Button(onClick = { vm.setProtection(method, "device"); onDone() }) { Text("Enable fingerprint / face") }
+        key(method) {
+            when (method) {
+                HiddenAuthMethod.PIN -> PinPad("Create a 6-digit password", confirmStep = true, digits = 6, fillScreen = false) {
+                    vm.setProtection(method, it)
+                    onDone()
+                    true
+                }
+                HiddenAuthMethod.PATTERN -> PatternPad("Create a pattern", confirmStep = true) {
+                    vm.setProtection(method, it)
+                    onDone()
+                    true
+                }
+                else -> Unit // Legacy Math/Biometric credentials remain unlockable, but cannot be newly selected.
             }
         }
     }
 }
 
 @Composable
-private fun BiometricGate(onSuccess: () -> Unit, onError: (String) -> Unit) {
+private fun BiometricGate(
+    heading: String = "Unlock Hidden with fingerprint or face",
+    actionLabel: String = "Unlock",
+    promptTitle: String = "Unlock Hidden",
+    fillScreen: Boolean = true,
+    onSuccess: () -> Unit,
+    onError: (String) -> Unit,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var started by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        (if (fillScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Icon(QtIcons.Lock, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Text("Unlock Hidden with fingerprint or face", textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+        Text(heading, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
         Button(onClick = {
             if (started) return@Button
             val activity = context as? Activity
@@ -139,7 +160,7 @@ private fun BiometricGate(onSuccess: () -> Unit, onError: (String) -> Unit) {
             started = true
             val executor = activity.mainExecutor
             val prompt = android.hardware.biometrics.BiometricPrompt.Builder(activity)
-                .setTitle("Unlock Hidden")
+                .setTitle(promptTitle)
                 .setSubtitle("Use your fingerprint or face")
                 .setNegativeButton("Cancel", executor) { _, _ -> started = false }
                 .build()
@@ -147,7 +168,7 @@ private fun BiometricGate(onSuccess: () -> Unit, onError: (String) -> Unit) {
                 override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) { onSuccess() }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) { started = false; onError(errString?.toString() ?: "Biometric authentication failed") }
             })
-        }) { Text("Unlock") }
+        }) { Text(actionLabel) }
     }
 }
 
@@ -158,7 +179,12 @@ private fun PatternPad(title: String, confirmStep: Boolean = false, onComplete: 
     var error by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (confirmStep && first != null) "Confirm your pattern" else title, style = MaterialTheme.typography.titleMedium)
-        Text(error ?: "Connect at least 4 dots", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+        Text(
+            error ?: "Tap at least 4 dots in order, then continue",
+            color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(8.dp),
+        )
         Text(entered.map { "●" }.joinToString(" "), fontSize = 22.sp, modifier = Modifier.padding(8.dp))
         repeat(3) { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp), modifier = Modifier.padding(8.dp)) {
@@ -166,20 +192,30 @@ private fun PatternPad(title: String, confirmStep: Boolean = false, onComplete: 
                     val value = (row * 3 + col + 1).toString()
                     Box(Modifier.size(68.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).combinedClickable(onClick = {
                         if (value !in entered) entered += value
-                        if (entered.length >= 4) {
-                            if (confirmStep && first == null) { first = entered; entered = "" }
-                            else if (confirmStep && first != entered) { first = null; entered = ""; error = "Patterns don't match" }
-                            else if (onComplete(entered)) error = null else { entered = ""; error = "Try again" }
-                        }
+                        error = null
                     }), contentAlignment = Alignment.Center) { Text(value, fontSize = 22.sp) }
                 }
             }
+        }
+        Button(
+            enabled = entered.length >= 4,
+            onClick = {
+                when {
+                    confirmStep && first == null -> { first = entered; entered = ""; error = null }
+                    confirmStep && first != entered -> { entered = ""; error = "Patterns don't match. Try again." }
+                    onComplete(entered) -> { entered = ""; error = null }
+                    else -> { entered = ""; error = "Wrong pattern. Try again." }
+                }
+            },
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text(if (!confirmStep) "Unlock" else if (first == null) "Continue" else "Confirm pattern")
         }
     }
 }
 
 @Composable
-fun PinPad(title: String, confirmStep: Boolean = false, digits: Int = 6, onComplete: (String) -> Boolean) {
+fun PinPad(title: String, confirmStep: Boolean = false, digits: Int = 6, fillScreen: Boolean = true, onComplete: (String) -> Boolean) {
     var entered by remember { mutableStateOf("") }
     var first by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -193,9 +229,13 @@ fun PinPad(title: String, confirmStep: Boolean = false, digits: Int = 6, onCompl
             else if (!onComplete(entered)) { error = "Wrong answer"; entered = "" }
         }
     }
-    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(
+        (if (fillScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Icon(QtIcons.Lock, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(if (confirmStep && first != null) "Confirm" else title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+        Text(if (confirmStep && first != null) "Confirm 6-digit password" else title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
         Text(error ?: " ", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         Row(Modifier.padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { repeat(digits) { i -> Box(Modifier.size(14.dp).clip(CircleShape).background(if (i < entered.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)) } }
         listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "<")).forEach { row ->
@@ -212,6 +252,7 @@ fun PinPad(title: String, confirmStep: Boolean = false, digits: Int = 6, onCompl
 
 @Composable
 private fun VaultContent(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
+    val context = LocalContext.current
     val items by vm.items.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<DownloadTask?>(null) }
@@ -225,10 +266,19 @@ private fun VaultContent(vm: VaultViewModel, onOpenPlayer: () -> Unit) {
                 Row(Modifier.fillMaxWidth().combinedClickable(onClick = { if (t.type == ContentType.VIDEO || t.type == ContentType.AUDIO) { vm.play(t); onOpenPlayer() } else menu = t }, onLongClick = { menu = t }).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TaskThumb(t, Modifier.width(110.dp).aspectRatio(16f / 9f))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis); Text(Format.bytes(t.totalBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    QtIconButton(QtIcons.LockOpen, "Move out of Hidden", { vm.unlockItems(listOf(t.id)) })
+                    QtIconButton(QtIcons.LockOpen, "Move out of Hidden", {
+                        vm.unlockItems(listOf(t.id)) { moved ->
+                            android.widget.Toast.makeText(context, if (moved) "Moved out of Hidden" else "Couldn't move this file out of Hidden", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    })
                 }
             }
         }
     }
-    menu?.let { t -> AlertDialog(onDismissRequest = { menu = null }, title = { Text(t.title, maxLines = 2) }, text = { Text("Move this file back to the Play tab, or delete it?") }, confirmButton = { TextButton(onClick = { vm.unlockItems(listOf(t.id)); menu = null }) { Text("Unlock") } }, dismissButton = { TextButton(onClick = { vm.delete(listOf(t.id)); menu = null }) { Icon(QtIcons.Delete, null); Text("Delete") } }) }
+    menu?.let { t -> AlertDialog(onDismissRequest = { menu = null }, title = { Text(t.title, maxLines = 2) }, text = { Text("Move this file back to the Play tab, or delete it?") }, confirmButton = { TextButton(onClick = {
+        vm.unlockItems(listOf(t.id)) { moved ->
+            android.widget.Toast.makeText(context, if (moved) "Moved out of Hidden" else "Couldn't move this file out of Hidden", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        menu = null
+    }) { Text("Unlock") } }, dismissButton = { TextButton(onClick = { vm.delete(listOf(t.id)); menu = null }) { Icon(QtIcons.Delete, null); Text("Delete") } }) }
 }

@@ -107,7 +107,13 @@ class LibraryViewModel(
     }
 
     fun delete(ids: List<Long>) = viewModelScope.launch { downloads.remove(ids) }
-    fun toVault(ids: List<Long>) = viewModelScope.launch { library.setVault(ids, true) }
+    fun toVault(ids: List<Long>, done: (Boolean) -> Unit) = viewModelScope.launch {
+        val moved = runCatching {
+            library.setVault(ids, true)
+            ids.all { library.get(it)?.inVault == true }
+        }.getOrDefault(false)
+        done(moved)
+    }
     fun rename(id: Long, title: String, done: (Boolean) -> Unit) = viewModelScope.launch { done(library.rename(id, title)) }
     fun pause(id: Long) = downloads.pause(id)
     fun resume(id: Long) = downloads.resume(id)

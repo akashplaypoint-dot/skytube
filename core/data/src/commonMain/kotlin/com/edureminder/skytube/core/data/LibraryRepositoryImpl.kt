@@ -115,8 +115,9 @@ internal class LibraryRepositoryImpl(
         return runCatching {
             src.inputStream().use { i -> dest.outputStream().use { o -> i.copyTo(o, 1 shl 16) } }
             if (dest.length() != src.length()) error("short copy")
-            src.delete()
-        }.onFailure { dest.delete() }.isSuccess
+            if (!src.delete()) error("could not remove source")
+            true
+        }.onFailure { dest.delete() }.getOrDefault(false)
     }
 
     override suspend fun rename(id: Long, newTitle: String): Boolean = withContext(Dispatchers.IO) {

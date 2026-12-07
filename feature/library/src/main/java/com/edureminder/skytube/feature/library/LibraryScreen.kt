@@ -125,8 +125,10 @@ fun LibraryScreen(
                     QtIconButton(QtIcons.SelectAll, "Select all", { selection = if (s.size == ui.done.size) emptySet() else ui.done.map { it.id }.toSet() })
                     QtIconButton(QtIcons.Share, "Share", { FileActions.share(context, ui.done.filter { it.id in s }) }, enabled = s.isNotEmpty())
                     QtIconButton(QtIcons.Lock, "Hidden", {
-                        vm.toVault(s.toList()); selection = null
-                        Toast.makeText(context, "Moved to Hidden", Toast.LENGTH_SHORT).show()
+                        vm.toVault(s.toList()) { moved ->
+                            Toast.makeText(context, if (moved) "Moved to Hidden" else "Couldn't move some files to Hidden", Toast.LENGTH_SHORT).show()
+                            selection = null
+                        }
                     }, enabled = s.isNotEmpty())
                     QtIconButton(QtIcons.Delete, "Delete", { confirmDelete = s.toList() }, enabled = s.isNotEmpty(), tint = MaterialTheme.colorScheme.error)
                 }
@@ -216,7 +218,9 @@ fun LibraryScreen(
         ItemMenu(
             task,
             onDismiss = { menuFor = null },
-            onVault = { vm.toVault(listOf(task.id)); Toast.makeText(context, "Moved to Hidden", Toast.LENGTH_SHORT).show() },
+            onVault = { vm.toVault(listOf(task.id)) { moved ->
+                Toast.makeText(context, if (moved) "Moved to Hidden" else "Couldn't move this file to Hidden", Toast.LENGTH_SHORT).show()
+            } },
             onConvert = {
                 Toast.makeText(context, "Converting…", Toast.LENGTH_SHORT).show()
                 vm.convertToAudio(task) { ok -> Toast.makeText(context, if (ok) "Saved as audio" else "Conversion failed", Toast.LENGTH_SHORT).show() }

@@ -92,7 +92,13 @@ class VaultViewModel(
     }
     fun unlockBiometric() { _unlocked.value = true }
     fun lock() { _unlocked.value = false }
-    fun unlockItems(ids: List<Long>) = viewModelScope.launch { library.setVault(ids, false) }
+    fun unlockItems(ids: List<Long>, done: (Boolean) -> Unit) = viewModelScope.launch {
+        val unlocked = runCatching {
+            library.setVault(ids, false)
+            ids.all { library.get(it)?.inVault == false }
+        }.getOrDefault(false)
+        done(unlocked)
+    }
     fun delete(ids: List<Long>) = viewModelScope.launch { library.moveToTrash(ids) }
     fun play(task: DownloadTask) {
         val list = items.value.filter { it.type == task.type }
