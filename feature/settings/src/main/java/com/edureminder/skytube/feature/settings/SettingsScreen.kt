@@ -67,8 +67,6 @@ fun SettingsScreen(actions: SettingsActions) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val trash by vm.trashCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val updates = org.koin.compose.koinInject<com.edureminder.skytube.core.update.UpdateManager>()
-    val updateState by updates.state.collectAsStateWithLifecycle()
     val backup = org.koin.compose.koinInject<com.edureminder.skytube.core.data.BackupManager>()
     val backupScope = androidx.compose.runtime.rememberCoroutineScope()
     val backupOut = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -97,15 +95,6 @@ fun SettingsScreen(actions: SettingsActions) {
                 android.widget.Toast.LENGTH_LONG,
             ).show()
         }
-    }
-    val updateSummary = when (updateState) {
-        is com.edureminder.skytube.core.update.UpdateState.Checking -> "Checking…"
-        is com.edureminder.skytube.core.update.UpdateState.UpToDate -> "You're on the latest version"
-        is com.edureminder.skytube.core.update.UpdateState.Failed -> "Couldn't check. Tap to try again"
-        is com.edureminder.skytube.core.update.UpdateState.Downloading -> (updateState as com.edureminder.skytube.core.update.UpdateState.Downloading)
-            .let { d -> "Downloading update… " + if (d.total > 0) "${d.bytes * 100 / d.total}%" else "" }
-        is com.edureminder.skytube.core.update.UpdateState.Installing -> "Installing update…"
-        else -> "Version ${appVersion(context)}"
     }
     Box(Modifier.fillMaxSize()) {
     SettingsLetterBackground()
@@ -206,7 +195,9 @@ fun SettingsScreen(actions: SettingsActions) {
                     }
                 }
                 RowDivider()
-                NavRow(QtIcons.Downloading, "Check for updates", updateSummary, tint = Teal) { updates.checkOrShow() }
+                NavRow(QtIcons.Public, "Official website", "Check for updates at skytube.site", trailing = "skytube.site", tint = Teal) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://skytube.site")))
+                }
                 RowDivider()
                 NavRow(QtIcons.Info, "About", trailing = "v" + appVersion(context), tint = Blue, onClick = actions.about)
             }
