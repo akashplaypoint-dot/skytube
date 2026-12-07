@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.edureminder.skytube.core.designsystem.LocalQtExtras
 import com.edureminder.skytube.core.designsystem.QtCard
 import com.edureminder.skytube.core.designsystem.icon.BrandIcons
 import com.edureminder.skytube.core.designsystem.icon.QtIcons
@@ -108,6 +107,8 @@ fun SettingsScreen(actions: SettingsActions) {
         is com.edureminder.skytube.core.update.UpdateState.Installing -> "Installing update…"
         else -> "Version ${appVersion(context)}"
     }
+    Box(Modifier.fillMaxSize()) {
+    SettingsLetterBackground()
     LazyColumn(Modifier.fillMaxSize().readableWidth().statusBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomBarHeight.current)) {
         item {
             Text("Settings", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 6.dp))
@@ -211,23 +212,26 @@ fun SettingsScreen(actions: SettingsActions) {
             }
         }
     }
+    }
 }
 
 @Composable
 private fun AppearanceBanner(onClick: () -> Unit) {
-    val ex = LocalQtExtras.current
     Row(
-        Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(ex.brand)
+        Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
             .pressable(scaleDown = 0.98f, onClick = onClick).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Make it yours", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+            Text("Make it yours", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text("Pick a colour theme, dark or light", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-            Icon(QtIcons.Palette, null, tint = MaterialTheme.colorScheme.onPrimary)
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+            Icon(QtIcons.Palette, null, tint = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
