@@ -120,13 +120,56 @@ python3 scripts/gen_icons.py /tmp/qt-icons core/designsystem/src/main/java/com/e
 
 ## Build from source
 
+The repository contains an Android app and a Compose Multiplatform desktop app (Linux, Windows, and macOS). Use JDK 21
+and the Gradle wrapper (`./gradlew`); CI uses JDK 21. Android builds additionally require an Android SDK with the
+platform/build tools required by the project. Android Studio can install and manage that SDK. No Firebase configuration
+or release signing key is needed for local debug builds; without `app/google-services.json`, Firebase analytics and
+Crashlytics are not configured. Never commit signing material or Firebase configuration.
+
+Clone the repository and enter its directory:
+
+```bash
+git clone https://github.com/akashplaypoint-dot/skytube.git
+cd skytube
+```
+
+### Android
+
+To install the debug build, connect an Android device with USB debugging enabled or start an emulator, then run:
+
 ```bash
 ./gradlew :app:installDebug
 ```
 
+Build a debug APK without installing it:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+The CI workflow also builds the optimized `qa` variant (`./gradlew :app:assembleQa`). It uses the debug signing key,
+is intended for testing, and is separate from the maintainer-signed release APKs. Release signing configuration is
+maintainer/CI-only; see [docs/RELEASING.md](docs/RELEASING.md).
+
+### Desktop
+
+Run the desktop application with:
+
+```bash
+./gradlew :desktopApp:run
+```
+
+Desktop playback uses VLC 3 through libVLC; ffmpeg is needed for media merging, conversion, cuts, and HLS. Consult
+[docs/DESKTOP.md](docs/DESKTOP.md) for operating-system package installation, installer targets, and release details.
+Installer tasks target their respective operating systems; for example, the MSI task must be run on Windows.
+
+### Tests
+
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+The CI workflow runs Android unit/host tests and desktop tests; see `.github/workflows/ci.yml` for the complete command.
 
 Release-optimised build for testing on a device (R8 on, signed with the debug key, installs next to the debug app):
 
