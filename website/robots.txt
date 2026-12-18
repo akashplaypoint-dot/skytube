@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://akashplaypoint-dot.github.io/skytube/sitemap.xml
